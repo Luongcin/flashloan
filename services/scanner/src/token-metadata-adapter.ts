@@ -17,7 +17,7 @@ function decodeDecimals(data:Hex):number {
 }
 function decodeSymbol(data:Hex):string|null {
  const body=data.slice(2); if(body.length===64 && /^[0-9a-fA-F]{64}$/.test(body)){
-   const bytes=Buffer.from(body,"hex"); const end=bytes.indexOf(0); const value=bytes.subarray(0,end<0?bytes.length:end).toString("utf8").trim();
+   const bytes=Uint8Array.from(body.match(/.{2}/g) ?? [],(pair)=>Number.parseInt(pair,16)); const end=bytes.indexOf(0); const value=new TextDecoder().decode(bytes.subarray(0,end<0?bytes.length:end)).trim();
    return value || null;
  }
  const w=decodeWords(data); if(w.length<2)throw new Error("Malformed symbol() ABI response");
@@ -27,7 +27,7 @@ function decodeSymbol(data:Hex):string|null {
  const length=BigInt(`0x${lengthWord}`); if(length>256n)throw new Error("Token symbol is too long");
  const size=Number(length); const start=(offsetBytes+32)*2; const encoded=body.slice(start,start+size*2);
  if(encoded.length!==size*2)throw new Error("Truncated token symbol");
- const value=Buffer.from(encoded,"hex").toString("utf8");
+ const bytes=Uint8Array.from(encoded.match(/.{2}/g) ?? [],(pair)=>Number.parseInt(pair,16)); const value=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
  if(!value || /[\u0000-\u001f\u007f]/.test(value))throw new Error("Invalid token symbol characters");
  return value;
 }
