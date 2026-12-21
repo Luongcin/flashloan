@@ -61,12 +61,14 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 
 ### G5 — Contracts
 - [x] Add explicit provider configuration and validation for chain, provider address, asset allowlist, fee source, interface version, and enablement.
-- [x] Add normalized adapter interfaces and an abstract receiver scaffold with provider/initiator checks, active-loan binding, per-asset amount and premium caps, pause, and exact repayment approval.
+- [x] Add normalized adapter interfaces and an abstract receiver scaffold with provider/initiator checks, active-loan binding, per-asset amount and premium caps, pause, exact repayment approval, and post-call repayment checks.
+- [x] Add initial mock-provider Foundry tests for successful repayment, consumed allowance, premium cap, missing callback, and pause.
+- [x] Add Foundry compile/test CI job (workflow execution evidence pending).
 - [ ] Select supported flashloan providers per chain based on independently verified deployed interfaces and bytecode.
 - [ ] Implement receiver and provider adapters only after provider/chain verification.
 - [ ] Implement allowlists, repayment enforcement, bounded approvals, and pause.
 - [x] Add provider-registry unit tests (execution/CI evidence pending).
-- [ ] Add Solidity unit, fuzz, invariant, and fork tests; Solidity toolchain is not yet pinned or verified.
+- [ ] Add fuzz, invariant, and provider fork tests; local mock tests and a Solidity 0.8.24 Foundry profile are committed, but CI execution is not yet confirmed.
 - Exit: security review and test evidence for each enabled provider/chain pair. Registry validation alone does not enable a provider or prove deployment, liquidity, fee accuracy, or contract compatibility.
 
 ### G6 — Controlled execution
