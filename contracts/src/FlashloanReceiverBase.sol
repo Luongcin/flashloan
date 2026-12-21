@@ -16,6 +16,7 @@ abstract contract FlashloanReceiverBase is IFlashloanReceiverCallback {
 
     mapping(address => bool) public assetAllowed;
     mapping(address => uint256) public maxLoanAmount;
+    mapping(address => uint256) public maxPremiumAmount;
 
     error Unauthorized();
     error Paused();
@@ -30,6 +31,7 @@ abstract contract FlashloanReceiverBase is IFlashloanReceiverCallback {
     error ZeroAddress();
 
     event AssetPolicyUpdated(address indexed asset, bool allowed, uint256 maxAmount);
+    event PremiumCapUpdated(address indexed asset, uint256 maxPremium);
     event PauseUpdated(bool paused);
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
 
@@ -57,6 +59,12 @@ abstract contract FlashloanReceiverBase is IFlashloanReceiverCallback {
         assetAllowed[asset] = allowed;
         maxLoanAmount[asset] = allowed ? maxAmount : 0;
         emit AssetPolicyUpdated(asset, allowed, allowed ? maxAmount : 0);
+    }
+
+    function setPremiumCap(address asset, uint256 maxPremium) external onlyOwner {
+        if (!assetAllowed[asset]) revert AssetNotAllowed();
+        maxPremiumAmount[asset] = maxPremium;
+        emit PremiumCapUpdated(asset, maxPremium);
     }
 
     function setPaused(bool value) external onlyOwner {
@@ -87,7 +95,8 @@ abstract contract FlashloanReceiverBase is IFlashloanReceiverCallback {
         provider.flashLoan(address(this), asset, amount, data);
 
         if (!callbackSeen) revert InvalidCallback();
-        if (IERC20Flashloan(asset).balanceOf(address(this)) < balanceBefore) {
+        if (IERC20Flashloan(asset).balanceOf(address(this)) < balanceBefore ||
+            IERC20Flashloan(asset).allowance(address(this), address(provider)) != 0) {
             revert ProviderRepaymentNotObserved();
         }
         loanActive = false;
@@ -106,6 +115,7 @@ abstract contract FlashloanReceiverBase is IFlashloanReceiverCallback {
         if (!loanActive || callbackSeen || paused) revert InvalidLoanState();
         if (asset != expectedAsset || amount != expectedAmount) revert InvalidCallback();
         if (!assetAllowed[asset]) revert AssetNotAllowed();
+        if (premium > maxPremiumAmount[asset]) revert LoanAmountExceeded();
 
         callbackSeen = true;
         _executeStrategy(asset, amount, premium, data);
