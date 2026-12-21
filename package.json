@@ -3,12 +3,13 @@
   "private": true,
   "version": "0.1.0",
   "description": "Multi-chain EVM flashloan research and execution system",
-  "engines": {
-    "node": ">=22"
-  },
+  "type": "module",
+  "engines": { "node": ">=22" },
   "scripts": {
+    "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck"
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
     "typescript": "^5.9.3"
