@@ -78,7 +78,7 @@ test("Aave market probe rejects chain mismatch and missing contract code", async
       expectedChainId: 1,
       providerAddress: provider
     }),
-    /Pool has no code/
+    /target has no code/
   );
 });
 
