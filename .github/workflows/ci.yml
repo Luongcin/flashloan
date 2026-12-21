@@ -23,3 +23,15 @@ jobs:
         run: npm install
       - name: Typecheck and test
         run: npm run check
+
+  solidity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: Compile and test contracts
+        run: forge test -vvv
