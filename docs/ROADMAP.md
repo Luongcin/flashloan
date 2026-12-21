@@ -35,7 +35,8 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - [x] Add chain identity probe that rejects mismatched RPC endpoints.
 - [ ] Add retry/backoff, provider health scoring, and multi-source failover policy.
 - [x] Implement an initial V2-compatible pool adapter with ABI validation and same-block reads.
-- [x] Add ERC-20 decimals/symbol metadata reader with block-pinned calls and ABI validation.\n- [ ] Add lending protocol adapters.
+- [x] Add ERC-20 decimals/symbol metadata reader with block-pinned calls and ABI validation.
+- [ ] Add lending protocol adapters.
 - [x] Read pool token addresses and reserves at a pinned block (adapter implemented; live RPC verification pending).
 - [ ] Read live token metadata and gas data from configured endpoints.
 - [x] Attach chain, block number/hash, block timestamp, retrieval time, source label, and live-mode provenance to pool snapshots.
@@ -44,7 +45,8 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - Exit: reproducible live snapshots with source and block evidence; no mock fallback presented as live.
 
 ### G3 — Discovery
-- [x] Add explicit operator-supplied pool registry with chain/address validation (no invented pool addresses).\n- [ ] Build token/pool graph from independently verified pool entries.
+- [x] Add explicit operator-supplied pool registry with chain/address validation (no invented pool addresses).
+- [ ] Build token/pool graph from independently verified pool entries.
 - [ ] Add cross-DEX, triangular, and multi-hop candidate discovery.
 - [ ] Add liquidation eligibility discovery from supported lending protocols.
 - [ ] Persist candidate evidence and rejection reasons.
