@@ -19,10 +19,10 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - [ ] Owner review and approval recorded.
 
 ### G1 — Engineering foundation
-- [ ] Establish repository layout and package boundaries.
-- [ ] Pin Node.js, TypeScript, Solidity, Foundry, and package-manager versions.
-- [ ] Add formatting, lint, typecheck, unit-test, Solidity-test, and CI workflows.
-- [ ] Add environment-variable schema and safe example configuration.
+- [x] Establish initial repository layout and package boundaries.
+- [x] Set Node.js 22 minimum and TypeScript 5.9 dependency range.\n- [ ] Pin exact Node.js, TypeScript, Solidity, Foundry, and package-manager versions.
+- [x] Add TypeScript typecheck, domain unit tests, and CI workflow.\n- [ ] Add formatting, lint, Solidity-test, and security-analysis workflows.
+- [x] Add safe example configuration and secret ignore rules.\n- [ ] Add strict environment-variable schema validation.
 - [ ] Add contribution, local setup, and secret-handling documentation.
 - Exit: clean install and all baseline checks pass in CI.
 
