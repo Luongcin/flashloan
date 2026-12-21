@@ -61,6 +61,14 @@ export class ReadOnlyRpcClient {
     if (!result || !/^0x[0-9a-fA-F]+$/.test(result.number) || !/^0x[0-9a-fA-F]{64}$/.test(result.hash) || !/^0x[0-9a-fA-F]+$/.test(result.timestamp)) throw new RpcRequestError("Malformed block response", "INVALID_RESPONSE");
     return { number: BigInt(result.number), hash: result.hash as Hex, timestamp: BigInt(result.timestamp) };
   }
+  async getCode(address: Address, block: bigint | "latest" = "latest"): Promise<Hex> {
+    if (!ADDRESS_RE.test(address)) throw new TypeError("Code target must be a 20-byte address");
+    const tag = block === "latest" ? "latest" : `0x${block.toString(16)}`;
+    if (block !== "latest" && block < 0n) throw new RangeError("block must be non-negative");
+    const result = await this.call<string>("eth_getCode", [address, tag]);
+    if (!DATA_RE.test(result)) throw new RpcRequestError("Malformed eth_getCode result", "INVALID_RESPONSE");
+    return result as Hex;
+  }
   async ethCall(to: Address, data: Hex, block: bigint | "latest" = "latest"): Promise<Hex> {
     if (!ADDRESS_RE.test(to)) throw new TypeError("eth_call target must be a 20-byte address");
     if (!DATA_RE.test(data)) throw new TypeError("eth_call data must be even-length hex bytes");
