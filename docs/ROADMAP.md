@@ -1,0 +1,73 @@
+# Delivery Roadmap
+
+Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
+
+## Status
+- G0 Architecture baseline: documented and committed.
+- G1 Foundation: in progress.
+- G2 Live data: not started.
+- G3 Opportunity discovery: not started.
+- G4 Profit and risk: not started.
+- G5 Contracts: not started.
+- G6 Controlled execution: not started.
+- G7 Staged network rollout: not started.
+
+## Gates and exit criteria
+
+### G0 — Baseline
+- [x] Scope, architecture layers, strategy scope, lifecycle, security principles, and evidence standard documented.
+- [ ] Owner review and approval recorded.
+
+### G1 — Engineering foundation
+- [ ] Establish repository layout and package boundaries.
+- [ ] Pin Node.js, TypeScript, Solidity, Foundry, and package-manager versions.
+- [ ] Add formatting, lint, typecheck, unit-test, Solidity-test, and CI workflows.
+- [ ] Add environment-variable schema and safe example configuration.
+- [ ] Add contribution, local setup, and secret-handling documentation.
+- Exit: clean install and all baseline checks pass in CI.
+
+### G2 — Live data
+- [ ] Implement chain registry for initial EVM networks.
+- [ ] Implement read-only RPC adapters and chain health checks.
+- [ ] Read live blocks, token metadata, pool state, and gas data.
+- [ ] Attach provenance, block number, retrieval time, and freshness.
+- [ ] Reject stale, malformed, inconsistent, or unavailable data.
+- Exit: reproducible live snapshots with source and block evidence; no mock fallback presented as live.
+
+### G3 — Discovery
+- [ ] Implement pool/token registry and route graph.
+- [ ] Add cross-DEX, triangular, and multi-hop candidate discovery.
+- [ ] Add liquidation eligibility discovery from supported lending protocols.
+- [ ] Persist candidate evidence and rejection reasons.
+- Exit: candidates reproducible from recorded on-chain state.
+
+### G4 — Economics and risk
+- [ ] Centralize fee, gas, slippage, price-impact, and net-profit calculations.
+- [ ] Add provider premium models and conservative bounds.
+- [ ] Add risk scoring and hard rejection thresholds.
+- [ ] Add property and regression tests.
+- Exit: independently checked net-profit calculations and explainable risk decisions.
+
+### G5 — Contracts
+- [ ] Select supported flashloan providers per chain based on verified interfaces.
+- [ ] Implement receiver and provider adapters.
+- [ ] Implement allowlists, repayment enforcement, bounded approvals, and pause.
+- [ ] Add unit, fuzz, invariant, and fork tests.
+- Exit: security review and test evidence for each enabled provider/chain pair.
+
+### G6 — Controlled execution
+- [ ] Add deterministic simulation and preflight.
+- [ ] Add explicit authorization and transaction policy gates.
+- [ ] Execute only on local forks/testnets initially.
+- [ ] Verify receipt, repayment, events, and realized P/L.
+- Exit: complete auditable test execution lifecycle.
+
+### G7 — Staged rollout
+- [ ] Enable one chain/provider/strategy combination at a time.
+- [ ] Configure capital, gas, slippage, and loss limits.
+- [ ] Validate monitoring, alerts, pause, and incident runbooks.
+- [ ] Require separate owner approval before any mainnet capital.
+- Exit: operational sign-off per deployment target.
+
+## Release rule
+A phase is not complete because code exists. It is complete only after its exit criteria, CI evidence, and owner acceptance are recorded.
