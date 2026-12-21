@@ -56,6 +56,8 @@ export function buildMarketGraph(args:{
   }
   const t0=tokenMap.get(key(args.chainId,pool.token0)),t1=tokenMap.get(key(args.chainId,pool.token1));
   if(!t0||!t1){excludedPools.push({pool:pool.pool,reason:"missing_token_metadata"});continue;}
+  const validTokenProvenance=(t:TokenMetadataSnapshot)=>t.provenance?.mode==="live"&&t.provenance.chainId===t.chainId&&t.provenance.blockNumber===t.blockNumber&&t.provenance.blockHash.toLowerCase()===t.blockHash.toLowerCase();
+  if(!validTokenProvenance(t0)||!validTokenProvenance(t1)){excludedPools.push({pool:pool.pool,reason:"invalid_token_provenance"});continue;}
   if(!sameBlock(pool,t0)||!sameBlock(pool,t1)){
    excludedPools.push({pool:pool.pool,reason:"block_mismatch"});continue;
   }
