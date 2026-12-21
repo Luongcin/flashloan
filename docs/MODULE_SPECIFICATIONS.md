@@ -11,7 +11,7 @@ All modules expose typed inputs/outputs, structured errors, health metrics, and 
 | M05 | Opportunity Engine | Market snapshots, strategy config | Candidate opportunities | No route, unsupported protocol |
 | M06 | Route Engine | Candidate, pool graph | Executable route description | Invalid path, insufficient liquidity |
 | M07 | Profit Engine | Same-chain cycle, amount, explicit per-pool fee and cost inputs | Integer constant-product hop quotes and conservative net P&L | Missing fee, invalid route, inconsistent block, invalid cost input |
-| M08 | Risk Engine | Candidate, P&L, limits | Pass/reject with reason codes | Policy missing, limit exceeded |
+| M08 | Risk Engine | Profit quote, live provenance, policy limits | Fail-closed approval/rejection with reason codes | Stale/mismatched data, policy invalid, limit exceeded |
 | M09 | Simulation Engine | Tx plan, block reference | Simulation evidence | Revert, state drift, unavailable fork |
 | M10 | Execution Engine | Approved simulation, authorization | Submission and receipt references | Unauthorized, nonce, RPC failure |
 | M11 | Contract Layer | Loan parameters, route | Atomic execution and repayment | Callback/auth/repayment failure |
@@ -47,3 +47,10 @@ Each module must document:
 - DEX fees are already reflected in each hop's amountOut and are not subtracted a second time in net P/L.
 - A positive quote is a model estimate, not an executable or guaranteed opportunity. It requires live-state freshness checks, transaction simulation, and risk approval.
 - V3 concentrated liquidity, dynamic fees, transfer-tax/rebasing tokens, pool-specific invariant variants, and cross-chain atomicity are unsupported by this model.
+
+
+## Risk Engine v1 scope
+- Requires every supplied provenance record to be live, fresh, and pinned to the quote's exact chain, block number, and block hash.
+- Enforces an allowlisted chain, minimum net profit, maximum input amount, maximum gas cost, maximum slippage, and maximum route hops.
+- Missing provenance, fixture data, invalid policy bounds, or future quote timestamps cause rejection.
+- Approval is a policy assessment only. It is not transaction authorization, simulation evidence, or permission to use mainnet capital.
