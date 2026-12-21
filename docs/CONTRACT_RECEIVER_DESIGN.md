@@ -21,6 +21,28 @@ No provider address, DEX router, token, fee, or chain is enabled by this source.
     be lower than its pre-loan balance and the exact allowance must be consumed.
 11. Any revert unwinds the transaction atomically.
 
+## Aave V3 adapter — initial implementation
+
+An initial single-asset Aave V3 adapter now exists at
+`contracts/src/adapters/AaveV3FlashloanAdapter.sol`. It resolves the Pool through a
+configured `IPoolAddressesProvider.getPool()`, pins that Pool for the active call,
+and implements Aave's native `executeOperation(asset, amount, premium, initiator, params)`
+callback. The adapter receives the Aave loan, forwards the borrowed asset to the
+normalized receiver, forwards the normalized callback, pulls principal plus premium
+back from the receiver, and approves the pinned Pool for exact repayment.
+
+The adapter expects the configured provider to be the Aave V3
+`PoolAddressesProvider` for the intended chain. Aave's Ethereum address book currently
+lists `0x2f39d218133AFaB8F2B819B1066c7E434Ad94E9e` as the Ethereum
+PoolAddressesProvider; this is a reference value, not an enabled repository setting.
+The Pool address must be resolved from `getPool()` and checked against the live chain.
+Do not hardcode the Pool proxy or infer support for other chains from this entry.
+
+This adapter is an initial integration, not production-ready: it has mock-based tests
+only, no verified fork test, no live bytecode attestation, no asset liquidity check,
+and no audit. It supports only Aave V3 `flashLoanSimple` for one asset. It does not
+support multi-asset `flashLoan`, debt modes, or other providers.
+
 ## Mandatory work before deployment
 
 - Implement a provider-specific adapter against verified deployed ABI and bytecode.
