@@ -46,6 +46,7 @@ contract AaveV3FlashloanAdapter is
     address private activeAsset;
     uint256 private activeAmount;
     bool private entered;
+    bool private callbackSeen;
 
     error ZeroAddress();
     error ReentrantCall();
@@ -76,6 +77,7 @@ contract AaveV3FlashloanAdapter is
         activePool = pool;
         activeAsset = asset;
         activeAmount = amount;
+        callbackSeen = false;
 
         uint256 balanceBefore = IERC20Flashloan(asset).balanceOf(address(this));
         IAaveV3Pool(pool).flashLoanSimple(
@@ -83,6 +85,7 @@ contract AaveV3FlashloanAdapter is
         );
 
         if (
+            !callbackSeen ||
             IERC20Flashloan(asset).balanceOf(address(this)) < balanceBefore ||
             IERC20Flashloan(asset).allowance(address(this), pool) != 0
         ) revert RepaymentNotCompleted();
@@ -91,6 +94,7 @@ contract AaveV3FlashloanAdapter is
         activePool = address(0);
         activeAsset = address(0);
         activeAmount = 0;
+        callbackSeen = false;
         entered = false;
     }
 
@@ -103,12 +107,14 @@ contract AaveV3FlashloanAdapter is
     ) external override returns (bool) {
         if (
             !entered ||
+            callbackSeen ||
             msg.sender != activePool ||
             initiator != address(this) ||
             asset != activeAsset ||
             amount != activeAmount
         ) revert InvalidCallback();
 
+        callbackSeen = true;
         (address receiver, bytes memory receiverData) = abi.decode(params, (address, bytes));
         if (receiver != activeReceiver) revert InvalidCallback();
 
