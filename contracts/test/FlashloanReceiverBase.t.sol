@@ -30,21 +30,38 @@ contract MockFlashloanToken is IERC20Flashloan {
 contract MockFlashloanProvider is IFlashloanProviderAdapter {
     uint256 public premium;
     bool public omitCallback;
+    uint8 public callbackMode;
     address public token;
 
     function configure(address token_, uint256 premium_, bool omitCallback_) external {
         token = token_;
         premium = premium_;
         omitCallback = omitCallback_;
+        callbackMode = 0;
+    }
+
+    function setCallbackMode(uint8 mode) external {
+        callbackMode = mode;
     }
 
     function flashLoan(address receiver, address asset, uint256 amount, bytes calldata data) external override {
         require(asset == token, "wrong token");
-        if (!omitCallback) {
-            IFlashloanReceiverCallback(receiver).onFlashloan(receiver, asset, amount, premium, data);
-            require(IERC20Flashloan(asset).allowance(receiver, address(this)) == amount + premium, "approval");
-            require(MockFlashloanToken(asset).transferFrom(receiver, address(this), amount + premium), "pull");
+        if (omitCallback) return;
+
+        IFlashloanReceiverCallback callback = IFlashloanReceiverCallback(receiver);
+        if (callbackMode == 1) {
+            callback.onFlashloan(address(0xBEEF), asset, amount, premium, data);
+        } else if (callbackMode == 2) {
+            callback.onFlashloan(receiver, asset, amount + 1, premium, data);
+        } else {
+            callback.onFlashloan(receiver, asset, amount, premium, data);
+            if (callbackMode == 3) {
+                callback.onFlashloan(receiver, asset, amount, premium, data);
+            }
         }
+
+        require(IERC20Flashloan(asset).allowance(receiver, address(this)) == amount + premium, "approval");
+        require(MockFlashloanToken(asset).transferFrom(receiver, address(this), amount + premium), "pull");
     }
 }
 
@@ -61,7 +78,6 @@ contract TestReceiver is FlashloanReceiverBase {
         require(asset == address(token), "asset");
         token.mint(address(this), amount + premium);
     }
-
 }
 
 contract FlashloanReceiverBaseTest {
@@ -78,38 +94,54 @@ contract FlashloanReceiverBaseTest {
         receiver.setPremiumCap(address(token), 10_000);
     }
 
-    function testSuccessfulLoanRepaysAndConsumesAllowance() external {
-        (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(10);
-        receiver.requestFlashloan(address(token), 100, "");
-        require(token.balanceOf(address(provider)) == 110, "principal plus premium not repaid");
-        require(token.allowance(address(receiver), address(provider)) == 0, "allowance remains");
-    }
-
-    function testRejectsPremiumAboveConfiguredCap() external {
-        (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(11);
-        receiver.setPremiumCap(address(token), 10);
+    function _expectLoanFailure(TestReceiver receiver, MockFlashloanToken token) internal {
         (bool ok,) = address(receiver).call(
             abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
         );
-        require(!ok, "premium cap bypassed");
-        provider;
+        require(!ok, "invalid callback accepted");
+    }
+
+    function testSuccessfulLoanRepaysAndConsumesAllowance() external {
+        (MockFlashloanToken token,, TestReceiver receiver) = _setup(10);
+        MockFlashloanProvider(address(receiver.provider())).configure(address(token), 10, false);
+        receiver.requestFlashloan(address(token), 100, "");
+        require(token.balanceOf(address(receiver.provider())) == 110, "principal plus premium not repaid");
+        require(token.allowance(address(receiver), address(receiver.provider())) == 0, "allowance remains");
+    }
+
+    function testRejectsPremiumAboveConfiguredCap() external {
+        (MockFlashloanToken token,, TestReceiver receiver) = _setup(11);
+        receiver.setPremiumCap(address(token), 10);
+        _expectLoanFailure(receiver, token);
     }
 
     function testRejectsProviderThatSkipsCallback() external {
         (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(10);
         provider.configure(address(token), 10, true);
-        (bool ok,) = address(receiver).call(
-            abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
-        );
-        require(!ok, "missing callback accepted");
+        _expectLoanFailure(receiver, token);
+    }
+
+    function testRejectsSpoofedInitiator() external {
+        (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(10);
+        provider.setCallbackMode(1);
+        _expectLoanFailure(receiver, token);
+    }
+
+    function testRejectsMismatchedCallbackAmount() external {
+        (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(10);
+        provider.setCallbackMode(2);
+        _expectLoanFailure(receiver, token);
+    }
+
+    function testRejectsDuplicateCallback() external {
+        (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(10);
+        provider.setCallbackMode(3);
+        _expectLoanFailure(receiver, token);
     }
 
     function testPauseBlocksLoan() external {
         (MockFlashloanToken token,, TestReceiver receiver) = _setup(10);
         receiver.setPaused(true);
-        (bool ok,) = address(receiver).call(
-            abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
-        );
-        require(!ok, "paused receiver accepted loan");
+        _expectLoanFailure(receiver, token);
     }
 }
