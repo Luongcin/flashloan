@@ -8,7 +8,7 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - G2 Live data: in progress; read-only RPC calls and a V2-compatible block-pinned pool adapter are implemented, but live endpoint verification and broader adapters remain outstanding.
 - G3 Opportunity discovery: not started.
 - G4 Profit and risk: in progress; initial integer constant-product cycle quote and conservative net-profit model implemented, but fee/gas verification, freshness policy, risk thresholds, and CI evidence remain outstanding.
-- G5 Contracts: not started.
+- G5 Contracts: in progress; explicit operator-supplied flashloan provider registry and fail-closed configuration validation added. No provider deployment or fee is assumed verified.
 - G6 Controlled execution: not started.
 - G7 Staged network rollout: not started.
 
@@ -60,11 +60,13 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - Exit: independently checked net-profit calculations and explainable risk decisions.
 
 ### G5 — Contracts
-- [ ] Select supported flashloan providers per chain based on verified interfaces.
-- [ ] Implement receiver and provider adapters.
+- [x] Add explicit provider configuration and validation for chain, provider address, asset allowlist, fee source, interface version, and enablement.
+- [ ] Select supported flashloan providers per chain based on independently verified deployed interfaces and bytecode.
+- [ ] Implement receiver and provider adapters only after provider/chain verification.
 - [ ] Implement allowlists, repayment enforcement, bounded approvals, and pause.
-- [ ] Add unit, fuzz, invariant, and fork tests.
-- Exit: security review and test evidence for each enabled provider/chain pair.
+- [x] Add provider-registry unit tests (execution/CI evidence pending).
+- [ ] Add Solidity unit, fuzz, invariant, and fork tests.
+- Exit: security review and test evidence for each enabled provider/chain pair. Registry validation alone does not enable a provider or prove deployment, liquidity, fee accuracy, or contract compatibility.
 
 ### G6 — Controlled execution
 - [ ] Add deterministic simulation and preflight.
