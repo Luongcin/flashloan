@@ -10,7 +10,7 @@ All modules expose typed inputs/outputs, structured errors, health metrics, and 
 | M04 | Market Engine | Validated pools/tokens/gas | Market snapshots | Missing liquidity/state |
 | M05 | Opportunity Engine | Market snapshots, strategy config | Candidate opportunities | No route, unsupported protocol |
 | M06 | Route Engine | Candidate, pool graph | Executable route description | Invalid path, insufficient liquidity |
-| M07 | Profit Engine | Route, amount, fee/gas models | Gross/net P&L breakdown | Missing cost input, invalid quote |
+| M07 | Profit Engine | Same-chain cycle, amount, explicit per-pool fee and cost inputs | Integer constant-product hop quotes and conservative net P&L | Missing fee, invalid route, inconsistent block, invalid cost input |
 | M08 | Risk Engine | Candidate, P&L, limits | Pass/reject with reason codes | Policy missing, limit exceeded |
 | M09 | Simulation Engine | Tx plan, block reference | Simulation evidence | Revert, state drift, unavailable fork |
 | M10 | Execution Engine | Approved simulation, authorization | Submission and receipt references | Unauthorized, nonce, RPC failure |
@@ -37,3 +37,13 @@ Each module must document:
 - M10 is the only off-chain transaction submission boundary.
 - M11 enforces on-chain authorization, callback validation, and repayment.
 - M12 is the only authority for marking an execution as realized/verified.
+
+
+## Profit Engine v1 scope and limitations
+- The initial quote model supports constant-product V2-compatible pools only.
+- Each pool fee must be supplied explicitly from a verified protocol configuration; there is no default fee.
+- The AMM output calculation uses integer base units and retains the fee fraction through the division to avoid intermediate rounding.
+- Flashloan premium, gas cost, slippage allowance, and other costs are denominated in the starting token's base units. Gas conversion must be supplied by a separately verified pricing component.
+- DEX fees are already reflected in each hop's amountOut and are not subtracted a second time in net P/L.
+- A positive quote is a model estimate, not an executable or guaranteed opportunity. It requires live-state freshness checks, transaction simulation, and risk approval.
+- V3 concentrated liquidity, dynamic fees, transfer-tax/rebasing tokens, pool-specific invariant variants, and cross-chain atomicity are unsupported by this model.
