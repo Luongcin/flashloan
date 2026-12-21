@@ -23,6 +23,8 @@ export function assessArbitrageRisk(args:{
 }):RiskAssessment{
  const now=args.now??Date.now(),p=args.policy,q=args.quote,reasons:string[]=[];
  if(!p.version.trim())reasons.push("POLICY_VERSION_MISSING");
+ if(p.minimumNetProfit<0n||p.maximumInputAmount<=0n||p.maximumGasCost<0n)reasons.push("INVALID_FINANCIAL_POLICY");
+ if(!Number.isInteger(p.maximumHops)||p.maximumHops<2||p.maximumHops>6)reasons.push("INVALID_HOP_POLICY");
  if(!Number.isSafeInteger(now)||now<=0)reasons.push("INVALID_EVALUATION_TIME");
  if(!p.allowedChainIds.includes(q.chainId))reasons.push("CHAIN_NOT_ALLOWED");
  if(q.netProfit<p.minimumNetProfit)reasons.push("NET_PROFIT_BELOW_MINIMUM");
