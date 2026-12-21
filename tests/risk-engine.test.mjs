@@ -10,7 +10,7 @@ test("approves a fresh live quote inside all configured limits",()=>{
  assert.equal(result.approved,true);assert.deepEqual(result.reasonCodes,[]);
 });
 test("rejects stale, fixture, mismatched, and over-limit evidence",()=>{
- const result=assessArbitrageRisk({quote,provenance:[{...provenance[0],mode:"fixture",retrievedAt:500,blockNumber:8n}],policy:{...policy,maximumInputAmount:500n},now:1100});
+ const result=assessArbitrageRisk({quote,provenance:[{...provenance[0],mode:"fixture",observedAt:400,retrievedAt:500,blockNumber:8n}],policy:{...policy,maximumInputAmount:500n},now:1100});
  assert.equal(result.approved,false);
  for(const reason of ["NON_LIVE_DATA","PROVENANCE_BLOCK_MISMATCH","STALE_DATA","INPUT_AMOUNT_LIMIT_EXCEEDED"])assert.ok(result.reasonCodes.includes(reason));
 });
