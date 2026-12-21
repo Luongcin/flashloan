@@ -35,10 +35,10 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - [x] Add chain identity probe that rejects mismatched RPC endpoints.
 - [ ] Add retry/backoff, provider health scoring, and multi-source failover policy.
 - [x] Implement an initial V2-compatible pool adapter with ABI validation and same-block reads.
-- [x] Add ERC-20 decimals/symbol metadata reader with block-pinned calls and ABI validation.
+- [x] Implement ERC-20 decimals/symbol metadata reader with block-pinned calls and ABI validation (unit tests added; CI execution pending).
 - [ ] Add lending protocol adapters.
 - [x] Read pool token addresses and reserves at a pinned block (adapter implemented; live RPC verification pending).
-- [ ] Read live token metadata and gas data from configured endpoints.
+- [ ] Verify token metadata reads against configured live RPC endpoints; add live gas-data collection.
 - [x] Attach chain, block number/hash, block timestamp, retrieval time, source label, and live-mode provenance to pool snapshots.
 - [ ] Add centralized freshness policy and cross-source consistency checks.
 - [ ] Reject stale, malformed, inconsistent, or unavailable data.
