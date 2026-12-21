@@ -53,6 +53,8 @@ contract MockFlashloanProvider is IFlashloanProviderAdapter {
             callback.onFlashloan(address(0xBEEF), asset, amount, premium, data);
         } else if (callbackMode == 2) {
             callback.onFlashloan(receiver, asset, amount + 1, premium, data);
+        } else if (callbackMode == 4) {
+            callback.onFlashloan(receiver, address(0xBEEF), amount, premium, data);
         } else {
             callback.onFlashloan(receiver, asset, amount, premium, data);
             if (callbackMode == 3) {
@@ -135,6 +137,12 @@ contract FlashloanReceiverBaseTest {
     function testRejectsDuplicateCallback() external {
         (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(10);
         provider.setCallbackMode(3);
+        _expectLoanFailure(receiver, token);
+    }
+
+    function testRejectsMismatchedCallbackAsset() external {
+        (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(10);
+        provider.setCallbackMode(4);
         _expectLoanFailure(receiver, token);
     }
 
