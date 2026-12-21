@@ -5,7 +5,7 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 ## Status
 - G0 Architecture baseline: documented and committed.
 - G1 Foundation: in progress.
-- G2 Live data: not started.
+- G2 Live data: in progress; read-only RPC calls and a V2-compatible block-pinned pool adapter are implemented, but live endpoint verification and broader adapters remain outstanding.
 - G3 Opportunity discovery: not started.
 - G4 Profit and risk: not started.
 - G5 Contracts: not started.
@@ -28,12 +28,12 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 
 ### G2 — Live data
 - [x] Add initial seven-network chain registry and environment-based RPC configuration.
-- [x] Add read-only JSON-RPC client for chain ID, block number, and block header reads.
+- [x] Add read-only JSON-RPC client for chain ID, block number, block header reads, and block-pinned `eth_call`.
 - [x] Add chain identity probe that rejects mismatched RPC endpoints.
 - [ ] Add retry/backoff, provider health scoring, and multi-source failover policy.
-- [ ] Implement validated pool/token/lending data adapters.
-- [ ] Read live blocks, token metadata, pool state, and gas data.
-- [ ] Attach provenance, block number, retrieval time, and freshness.
+- [x] Implement an initial V2-compatible pool adapter with ABI validation and same-block reads.\n- [ ] Add validated token metadata and lending protocol adapters.
+- [x] Read pool token addresses and reserves at a pinned block (adapter implemented; live RPC verification pending).\n- [ ] Read live token metadata and gas data from configured endpoints.
+- [x] Attach chain, block number/hash, block timestamp, retrieval time, source label, and live-mode provenance to pool snapshots.\n- [ ] Add centralized freshness policy and cross-source consistency checks.
 - [ ] Reject stale, malformed, inconsistent, or unavailable data.
 - Exit: reproducible live snapshots with source and block evidence; no mock fallback presented as live.
 
