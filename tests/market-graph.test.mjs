@@ -13,7 +13,7 @@ test("builds directed graph and discovers a two-pool cycle",()=>{
  assert.equal(cycles[0].edges.length,2);
 });
 test("excludes pools with token metadata from a different block",()=>{
- const stale={...token(2),blockNumber:99n};
+ const stale={...token(2),blockNumber:99n,provenance:{...token(2).provenance,blockNumber:99n}};
  const graph=buildMarketGraph({chainId:1,pools:[pool(11,1,2)],tokens:[token(1),stale]});
  assert.equal(graph.edges.length,0);
  assert.equal(graph.excludedPools[0].reason,"block_mismatch");
