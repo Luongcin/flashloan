@@ -67,6 +67,8 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - [x] Select Aave V3 single-asset `flashLoanSimple` as the first adapter target; official callback and repayment semantics documented (Ethereum deployment still requires live verification).
 - [x] Implement an initial Aave V3 adapter using a configured PoolAddressesProvider, dynamic Pool resolution, pinned callback caller, normalized receiver callback, and exact repayment approval.
 - [x] Add mock Aave Pool tests for callback forwarding, repayment, allowance cleanup, and unsolicited callback rejection (Foundry execution evidence pending).
+- [x] Add read-only Ethereum Aave market probe: verify chain ID, provider code, dynamically resolved Pool address, Pool code, and pinned block provenance.
+- [ ] Run the read-only probe against an operator-configured Ethereum RPC and record the actual Pool address, block hash, code sizes, and probe output.
 - [x] Add receiver negative tests for spoofed initiator, wrong asset/amount, duplicate callback, missing callback, premium cap, and pause.
 - [ ] Verify Ethereum chain ID, PoolAddressesProvider code, live `getPool()` result, Pool code/interface, reserve availability, and premium behavior through a read-only RPC/fork.
 - [ ] Add fuzz, invariant, malicious-token, and fork tests; local mock tests and a Solidity 0.8.24 Foundry profile are committed, but CI execution is not yet confirmed.
