@@ -51,7 +51,7 @@ support multi-asset `flashLoan`, debt modes, or other providers.
   and slippage allowlists. Never accept arbitrary target addresses or unrestricted calldata.
 - Add tests for callback spoofing, wrong asset/amount, reentrancy, malicious tokens,
   fee-on-transfer behavior, approvals, pause, and repayment.
-- Add Foundry fuzz, invariant, and fork tests against each actual provider. A first local mock-provider suite and Foundry CI job are now present; execution evidence is pending.
+- Add Foundry fuzz, invariant, and fork tests against each actual provider. The current Foundry CI run compiles Solidity 0.8.24 and passes 12 mock-provider tests; this is not a live-provider fork test.
 - Pin Solidity compiler, optimizer, EVM target, dependency versions, and reproducible builds.
 - Obtain independent contract security review before deployment.
 
