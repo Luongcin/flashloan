@@ -90,6 +90,23 @@ contract TestReceiver is FlashloanReceiverBase {
     }
 }
 
+contract AaveTestReceiver is FlashloanReceiverBase {
+    MockFlashloanToken public immutable token;
+
+    constructor(address provider_, address token_, address owner_) FlashloanReceiverBase(provider_, owner_) {
+        token = MockFlashloanToken(token_);
+    }
+
+    function _executeStrategy(address asset, uint256, uint256 premium, bytes calldata)
+        internal override
+    {
+        require(asset == address(token), "asset");
+        // The Aave adapter has already transferred the principal to this receiver.
+        // The mock strategy therefore creates only the premium needed for repayment.
+        token.mint(address(this), premium);
+    }
+}
+
 contract FlashloanReceiverBaseTest {
     function _setup(uint256 premium) internal returns (
         MockFlashloanToken token,
@@ -225,7 +242,7 @@ contract AaveV3AdapterTest {
             new MockAaveV3AddressesProvider(address(pool));
         AaveV3FlashloanAdapter adapter =
             new AaveV3FlashloanAdapter(address(addressesProvider));
-        TestReceiver receiver = new TestReceiver(address(adapter), address(token), address(this));
+        AaveTestReceiver receiver = new AaveTestReceiver(address(adapter), address(token), address(this));
         receiver.setAssetPolicy(address(token), true, 1_000_000);
         receiver.setPremiumCap(address(token), 10);
 
@@ -245,7 +262,7 @@ contract AaveV3AdapterTest {
             new MockAaveV3AddressesProvider(address(pool));
         AaveV3FlashloanAdapter adapter =
             new AaveV3FlashloanAdapter(address(addressesProvider));
-        TestReceiver receiver = new TestReceiver(address(adapter), address(token), address(this));
+        AaveTestReceiver receiver = new AaveTestReceiver(address(adapter), address(token), address(this));
         receiver.setAssetPolicy(address(token), true, 1_000_000);
         receiver.setPremiumCap(address(token), 10);
 
@@ -263,7 +280,7 @@ contract AaveV3AdapterTest {
             new MockAaveV3AddressesProvider(address(pool));
         AaveV3FlashloanAdapter adapter =
             new AaveV3FlashloanAdapter(address(addressesProvider));
-        TestReceiver receiver = new TestReceiver(address(adapter), address(token), address(this));
+        AaveTestReceiver receiver = new AaveTestReceiver(address(adapter), address(token), address(this));
         receiver.setAssetPolicy(address(token), true, 1_000_000);
         receiver.setPremiumCap(address(token), 10);
 
