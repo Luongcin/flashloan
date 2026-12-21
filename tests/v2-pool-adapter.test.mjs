@@ -28,7 +28,7 @@ test("V2 adapter reads tokens and reserves from one block and attaches live prov
     if (selector === "0xd21220a7") return { result: `0x${"0".repeat(24)}${token1.slice(2)}` };
     return { result: `0x${word(123)}${word(456)}${word(789)}` };
   }) });
-  const snapshot = await readV2PoolSnapshot({ client, chainId: 8453, pool: addr("d"), source: "test-rpc", now: () => 100_000 });
+  const snapshot = await readV2PoolSnapshot({ client, chainId: 8453, pool: addr("d"), source: "test-rpc", now: () => 102_000 });
   assert.equal(snapshot.reserve0, 123n); assert.equal(snapshot.reserve1, 456n);
   assert.equal(snapshot.token0.toLowerCase(), token0.toLowerCase());
   assert.equal(snapshot.token1.toLowerCase(), token1.toLowerCase());
