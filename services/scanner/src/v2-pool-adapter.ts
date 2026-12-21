@@ -38,7 +38,6 @@ export async function readV2PoolSnapshot(args: {
   if (!ADDRESS_RE.test(args.pool)) throw new TypeError("Pool must be a 20-byte address");
   if (!args.source.trim()) throw new TypeError("Data source label is required");
   const now = args.now ?? Date.now;
-  const retrievedAt = now();
   const block = await args.client.getBlockByNumber("latest");
   if (!block) throw new Error("Latest block is unavailable");
   const blockTag = block.number;
@@ -50,6 +49,7 @@ export async function readV2PoolSnapshot(args: {
   const token0 = decodeAddress(token0Data), token1 = decodeAddress(token1Data);
   if (token0.toLowerCase() === token1.toLowerCase()) throw new Error("Pool token addresses must differ");
   const [reserve0, reserve1] = decodeReserves(reservesData);
+  const retrievedAt = now();
   const observedAt = Number(block.timestamp) * 1000;
   if (!Number.isSafeInteger(observedAt) || observedAt <= 0 || retrievedAt < observedAt) throw new Error("Invalid block/retrieval timestamps");
   const provenance: DataProvenance = { chainId: args.chainId, blockNumber: block.number, blockHash: block.hash, observedAt, retrievedAt, source: args.source, mode: "live" };
