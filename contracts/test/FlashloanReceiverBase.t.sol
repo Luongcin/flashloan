@@ -51,7 +51,7 @@ contract MockFlashloanProvider is IFlashloanProviderAdapter {
 contract TestReceiver is FlashloanReceiverBase {
     MockFlashloanToken public immutable token;
 
-    constructor(address provider_, address token_) FlashloanReceiverBase(provider_, address(this)) {
+    constructor(address provider_, address token_, address owner_) FlashloanReceiverBase(provider_, owner_) {
         token = MockFlashloanToken(token_);
     }
 
@@ -62,14 +62,6 @@ contract TestReceiver is FlashloanReceiverBase {
         token.mint(address(this), amount + premium);
     }
 
-    function setPolicy(uint256 maxAmount, uint256 maxPremium) external {
-        setAssetPolicy(address(token), true, maxAmount);
-        setPremiumCap(address(token), maxPremium);
-    }
-
-    function pauseReceiver(bool value) external {
-        setPaused(value);
-    }
 }
 
 contract FlashloanReceiverBaseTest {
@@ -80,9 +72,10 @@ contract FlashloanReceiverBaseTest {
     ) {
         token = new MockFlashloanToken();
         provider = new MockFlashloanProvider();
-        receiver = new TestReceiver(address(provider), address(token));
+        receiver = new TestReceiver(address(provider), address(token), address(this));
         provider.configure(address(token), premium, false);
-        receiver.setPolicy(1_000_000, 10_000);
+        receiver.setAssetPolicy(address(token), true, 1_000_000);
+        receiver.setPremiumCap(address(token), 10_000);
     }
 
     function testSuccessfulLoanRepaysAndConsumesAllowance() external {
@@ -94,7 +87,7 @@ contract FlashloanReceiverBaseTest {
 
     function testRejectsPremiumAboveConfiguredCap() external {
         (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(11);
-        receiver.setPolicy(1_000_000, 10);
+        receiver.setPremiumCap(address(token), 10);
         (bool ok,) = address(receiver).call(
             abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
         );
@@ -113,7 +106,7 @@ contract FlashloanReceiverBaseTest {
 
     function testPauseBlocksLoan() external {
         (MockFlashloanToken token,, TestReceiver receiver) = _setup(10);
-        receiver.pauseReceiver(true);
+        receiver.setPaused(true);
         (bool ok,) = address(receiver).call(
             abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
         );
