@@ -63,15 +63,16 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - [x] Add explicit provider configuration and validation for chain, provider address, asset allowlist, fee source, interface version, and enablement.
 - [x] Add normalized adapter interfaces and an abstract receiver scaffold with provider/initiator checks, active-loan binding, per-asset amount and premium caps, pause, exact repayment approval, and post-call repayment checks.
 - [x] Add initial mock-provider Foundry tests for successful repayment, consumed allowance, premium cap, missing callback, and pause.
-- [x] Add Foundry compile/test CI job (workflow execution evidence pending).
+- [x] Add Foundry compile/test CI job; GitHub Actions run 87 compiled Solidity 0.8.24 and passed all 12 mock-provider tests.
 - [x] Select Aave V3 single-asset `flashLoanSimple` as the first adapter target; official callback and repayment semantics documented (Ethereum deployment still requires live verification).
 - [x] Implement an initial Aave V3 adapter using a configured PoolAddressesProvider, dynamic Pool resolution, pinned callback caller, normalized receiver callback, and exact repayment approval.
 - [x] Add mock Aave Pool tests for callback forwarding, repayment, allowance cleanup, and unsolicited callback rejection (Foundry execution evidence pending).
 - [x] Add read-only Ethereum Aave market probe: verify chain ID, provider code, dynamically resolved Pool address, Pool code, and pinned block provenance.
+- [x] Add unit tests for the read-only Aave probe (3 tests); GitHub Actions run 87 passed all 36 JavaScript tests.
 - [ ] Run the read-only probe against an operator-configured Ethereum RPC and record the actual Pool address, block hash, code sizes, and probe output.
 - [x] Add receiver negative tests for spoofed initiator, wrong asset/amount, duplicate callback, missing callback, premium cap, and pause.
 - [ ] Verify Ethereum chain ID, PoolAddressesProvider code, live `getPool()` result, Pool code/interface, reserve availability, and premium behavior through a read-only RPC/fork.
-- [ ] Add fuzz, invariant, malicious-token, and fork tests; local mock tests and a Solidity 0.8.24 Foundry profile are committed, but CI execution is not yet confirmed.
+- [ ] Add fuzz, invariant, malicious-token, and fork tests; the current CI evidence covers 12 mock-provider tests only, not a live Aave fork.
 - Exit: security review and test evidence for each enabled provider/chain pair. Registry validation alone does not enable a provider or prove deployment, liquidity, fee accuracy, or contract compatibility.
 
 ### G6 — Controlled execution
