@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import "../src/FlashloanReceiverBase.sol";
+import "../src/adapters/AaveV3FlashloanAdapter.sol";
 
 contract MockFlashloanToken is IERC20Flashloan {
     mapping(address => uint256) public override balanceOf;
@@ -13,6 +14,13 @@ contract MockFlashloanToken is IERC20Flashloan {
 
     function approve(address spender, uint256 value) external override returns (bool) {
         allowance[msg.sender][spender] = value;
+        return true;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        require(balanceOf[msg.sender] >= amount, "balance");
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
         return true;
     }
 
@@ -150,5 +158,86 @@ contract FlashloanReceiverBaseTest {
         (MockFlashloanToken token,, TestReceiver receiver) = _setup(10);
         receiver.setPaused(true);
         _expectLoanFailure(receiver, token);
+    }
+}
+
+
+contract MockAaveV3Pool is IAaveV3Pool {
+    MockFlashloanToken public immutable token;
+    uint256 public premium;
+
+    constructor(address token_) {
+        token = MockFlashloanToken(token_);
+    }
+
+    function setPremium(uint256 value) external {
+        premium = value;
+    }
+
+    function flashLoanSimple(
+        address receiverAddress,
+        address asset,
+        uint256 amount,
+        bytes calldata params,
+        uint16
+    ) external override {
+        require(asset == address(token), "asset");
+        token.mint(receiverAddress, amount);
+        bool accepted = IAaveV3FlashLoanSimpleReceiver(receiverAddress).executeOperation(
+            asset, amount, premium, msg.sender, params
+        );
+        require(accepted, "callback rejected");
+        require(token.transferFrom(receiverAddress, address(this), amount + premium), "repayment");
+    }
+}
+
+contract MockAaveV3AddressesProvider is IAaveV3PoolAddressesProvider {
+    address private immutable pool;
+
+    constructor(address pool_) {
+        pool = pool_;
+    }
+
+    function getPool() external view override returns (address) {
+        return pool;
+    }
+}
+
+contract AaveV3AdapterTest {
+    function testAaveAdapterCompletesSingleAssetFlashloan() external {
+        MockFlashloanToken token = new MockFlashloanToken();
+        MockAaveV3Pool pool = new MockAaveV3Pool(address(token));
+        pool.setPremium(7);
+        MockAaveV3AddressesProvider addressesProvider =
+            new MockAaveV3AddressesProvider(address(pool));
+        AaveV3FlashloanAdapter adapter =
+            new AaveV3FlashloanAdapter(address(addressesProvider));
+        TestReceiver receiver = new TestReceiver(address(adapter), address(token), address(this));
+        receiver.setAssetPolicy(address(token), true, 1_000_000);
+        receiver.setPremiumCap(address(token), 10);
+
+        receiver.requestFlashloan(address(token), 100, "");
+
+        require(token.balanceOf(address(pool)) == 107, "pool not repaid");
+        require(token.balanceOf(address(receiver)) == 0, "receiver dust");
+        require(token.allowance(address(receiver), address(adapter)) == 0, "adapter allowance remains");
+        require(token.allowance(address(adapter), address(pool)) == 0, "pool allowance remains");
+    }
+
+    function testAaveAdapterRejectsUnsolicitedCallback() external {
+        MockFlashloanToken token = new MockFlashloanToken();
+        MockAaveV3Pool pool = new MockAaveV3Pool(address(token));
+        MockAaveV3AddressesProvider addressesProvider =
+            new MockAaveV3AddressesProvider(address(pool));
+        AaveV3FlashloanAdapter adapter =
+            new AaveV3FlashloanAdapter(address(addressesProvider));
+
+        (bool ok,) = address(adapter).call(
+            abi.encodeCall(
+                adapter.executeOperation,
+                (address(token), 1, 0, address(adapter), bytes(""))
+            )
+        );
+        require(!ok, "unsolicited callback accepted");
     }
 }
