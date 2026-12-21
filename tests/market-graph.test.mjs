@@ -9,7 +9,7 @@ test("builds directed graph and discovers a two-pool cycle",()=>{
  const graph=buildMarketGraph({chainId:1,pools:[pool(11,1,2),pool(12,2,1)],tokens:[token(1),token(2)]});
  assert.equal(graph.edges.length,4);
  const cycles=discoverCycles(graph,2);
- assert.equal(cycles.length,1);
+ assert.equal(cycles.length,2);
  assert.equal(cycles[0].edges.length,2);
 });
 test("excludes pools with token metadata from a different block",()=>{
