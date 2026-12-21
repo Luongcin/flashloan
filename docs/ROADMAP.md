@@ -46,8 +46,8 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 
 ### G3 — Discovery
 - [x] Add explicit operator-supplied pool registry with chain/address validation (no invented pool addresses).
-- [ ] Build token/pool graph from independently verified pool entries.
-- [ ] Add cross-DEX, triangular, and multi-hop candidate discovery.
+- [x] Build directed token/pool graph from independently verified, same-block pool and token snapshots (unit tests added; CI execution pending).
+- [x] Add bounded simple-cycle topology discovery (profitability not asserted; CI execution pending).\n- [ ] Add cross-DEX, triangular, and multi-hop candidate ranking with protocol fee models.
 - [ ] Add liquidation eligibility discovery from supported lending protocols.
 - [ ] Persist candidate evidence and rejection reasons.
 - Exit: candidates reproducible from recorded on-chain state.
