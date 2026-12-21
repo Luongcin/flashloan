@@ -55,8 +55,8 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 ### G4 — Economics and risk
 - [x] Add integer constant-product hop quotes with explicit per-pool fee configuration and conservative net-profit arithmetic (unit tests added; CI execution pending).\n- [ ] Verify protocol fee configurations and implement live gas-to-start-token conversion.\n- [ ] Add price-impact bounds and route-size optimization.
 - [x] Add configurable flashloan premium basis-point input to the initial quote model (provider-specific verification pending).
-- [ ] Add risk scoring and hard rejection thresholds.
-- [ ] Add property and regression tests.
+- [x] Add initial fail-closed risk policy gate for chain allowlist, net profit, notional, gas, slippage, hops, and live provenance (unit tests added; CI execution pending).\n- [ ] Add richer risk scoring, correlated exposure controls, and protocol/token deny lists.
+- [ ] Add property and regression tests and obtain CI execution evidence.
 - Exit: independently checked net-profit calculations and explainable risk decisions.
 
 ### G5 — Contracts
