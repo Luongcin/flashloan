@@ -8,7 +8,7 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - G2 Live data: in progress; read-only RPC calls and a V2-compatible block-pinned pool adapter are implemented, but live endpoint verification and broader adapters remain outstanding.
 - G3 Opportunity discovery: not started.
 - G4 Profit and risk: in progress; initial integer constant-product cycle quote and conservative net-profit model implemented, but fee/gas verification, freshness policy, risk thresholds, and CI evidence remain outstanding.
-- G5 Contracts: in progress; explicit operator-supplied flashloan provider registry and fail-closed configuration validation added. No provider deployment or fee is assumed verified.
+- G5 Contracts: in progress; provider registry plus an abstract callback/repayment receiver scaffold added. Provider deployment, adapter compatibility, Solidity compilation, fork tests, and security review remain outstanding.
 - G6 Controlled execution: not started.
 - G7 Staged network rollout: not started.
 
@@ -61,11 +61,12 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 
 ### G5 — Contracts
 - [x] Add explicit provider configuration and validation for chain, provider address, asset allowlist, fee source, interface version, and enablement.
+- [x] Add normalized adapter interfaces and an abstract receiver scaffold with provider/initiator checks, active-loan binding, per-asset amount and premium caps, pause, and exact repayment approval.
 - [ ] Select supported flashloan providers per chain based on independently verified deployed interfaces and bytecode.
 - [ ] Implement receiver and provider adapters only after provider/chain verification.
 - [ ] Implement allowlists, repayment enforcement, bounded approvals, and pause.
 - [x] Add provider-registry unit tests (execution/CI evidence pending).
-- [ ] Add Solidity unit, fuzz, invariant, and fork tests.
+- [ ] Add Solidity unit, fuzz, invariant, and fork tests; Solidity toolchain is not yet pinned or verified.
 - Exit: security review and test evidence for each enabled provider/chain pair. Registry validation alone does not enable a provider or prove deployment, liquidity, fee accuracy, or contract compatibility.
 
 ### G6 — Controlled execution
