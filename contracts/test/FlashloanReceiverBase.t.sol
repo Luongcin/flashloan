@@ -165,6 +165,8 @@ contract FlashloanReceiverBaseTest {
 contract MockAaveV3Pool is IAaveV3Pool {
     MockFlashloanToken public immutable token;
     uint256 public premium;
+    bool public skipCallback;
+    bool public duplicateCallback;
 
     constructor(address token_) {
         token = MockFlashloanToken(token_);
@@ -172,6 +174,11 @@ contract MockAaveV3Pool is IAaveV3Pool {
 
     function setPremium(uint256 value) external {
         premium = value;
+    }
+
+    function setCallbackModes(bool skip_, bool duplicate_) external {
+        skipCallback = skip_;
+        duplicateCallback = duplicate_;
     }
 
     function flashLoanSimple(
@@ -183,10 +190,16 @@ contract MockAaveV3Pool is IAaveV3Pool {
     ) external override {
         require(asset == address(token), "asset");
         token.mint(receiverAddress, amount);
+        if (skipCallback) return;
         bool accepted = IAaveV3FlashLoanSimpleReceiver(receiverAddress).executeOperation(
             asset, amount, premium, msg.sender, params
         );
         require(accepted, "callback rejected");
+        if (duplicateCallback) {
+            IAaveV3FlashLoanSimpleReceiver(receiverAddress).executeOperation(
+                asset, amount, premium, msg.sender, params
+            );
+        }
         require(token.transferFrom(receiverAddress, address(this), amount + premium), "repayment");
     }
 }
@@ -222,6 +235,42 @@ contract AaveV3AdapterTest {
         require(token.balanceOf(address(receiver)) == 0, "receiver dust");
         require(token.allowance(address(receiver), address(adapter)) == 0, "adapter allowance remains");
         require(token.allowance(address(adapter), address(pool)) == 0, "pool allowance remains");
+    }
+
+    function testAaveAdapterRejectsPoolThatSkipsCallback() external {
+        MockFlashloanToken token = new MockFlashloanToken();
+        MockAaveV3Pool pool = new MockAaveV3Pool(address(token));
+        pool.setCallbackModes(true, false);
+        MockAaveV3AddressesProvider addressesProvider =
+            new MockAaveV3AddressesProvider(address(pool));
+        AaveV3FlashloanAdapter adapter =
+            new AaveV3FlashloanAdapter(address(addressesProvider));
+        TestReceiver receiver = new TestReceiver(address(adapter), address(token), address(this));
+        receiver.setAssetPolicy(address(token), true, 1_000_000);
+        receiver.setPremiumCap(address(token), 10);
+
+        (bool ok,) = address(receiver).call(
+            abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
+        );
+        require(!ok, "missing Aave callback accepted");
+    }
+
+    function testAaveAdapterRejectsDuplicatePoolCallback() external {
+        MockFlashloanToken token = new MockFlashloanToken();
+        MockAaveV3Pool pool = new MockAaveV3Pool(address(token));
+        pool.setCallbackModes(false, true);
+        MockAaveV3AddressesProvider addressesProvider =
+            new MockAaveV3AddressesProvider(address(pool));
+        AaveV3FlashloanAdapter adapter =
+            new AaveV3FlashloanAdapter(address(addressesProvider));
+        TestReceiver receiver = new TestReceiver(address(adapter), address(token), address(this));
+        receiver.setAssetPolicy(address(token), true, 1_000_000);
+        receiver.setPremiumCap(address(token), 10);
+
+        (bool ok,) = address(receiver).call(
+            abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
+        );
+        require(!ok, "duplicate Aave callback accepted");
     }
 
     function testAaveAdapterRejectsUnsolicitedCallback() external {
