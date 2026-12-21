@@ -1,0 +1,27 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+keystore/
+
+# Dependencies and build output
+node_modules/
+dist/
+out/
+cache/
+coverage/
+artifacts/
+
+# Local databases and logs
+*.db
+*.sqlite
+*.log
+logs/
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
