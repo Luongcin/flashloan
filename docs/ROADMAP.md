@@ -7,7 +7,7 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - G1 Foundation: in progress.
 - G2 Live data: in progress; read-only RPC calls and a V2-compatible block-pinned pool adapter are implemented, but live endpoint verification and broader adapters remain outstanding.
 - G3 Opportunity discovery: not started.
-- G4 Profit and risk: not started.
+- G4 Profit and risk: in progress; initial integer constant-product cycle quote and conservative net-profit model implemented, but fee/gas verification, freshness policy, risk thresholds, and CI evidence remain outstanding.
 - G5 Contracts: not started.
 - G6 Controlled execution: not started.
 - G7 Staged network rollout: not started.
@@ -53,8 +53,8 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - Exit: candidates reproducible from recorded on-chain state.
 
 ### G4 — Economics and risk
-- [ ] Centralize fee, gas, slippage, price-impact, and net-profit calculations.
-- [ ] Add provider premium models and conservative bounds.
+- [x] Add integer constant-product hop quotes with explicit per-pool fee configuration and conservative net-profit arithmetic (unit tests added; CI execution pending).\n- [ ] Verify protocol fee configurations and implement live gas-to-start-token conversion.\n- [ ] Add price-impact bounds and route-size optimization.
+- [x] Add configurable flashloan premium basis-point input to the initial quote model (provider-specific verification pending).
 - [ ] Add risk scoring and hard rejection thresholds.
 - [ ] Add property and regression tests.
 - Exit: independently checked net-profit calculations and explainable risk decisions.
