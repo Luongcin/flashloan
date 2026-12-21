@@ -20,9 +20,12 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 
 ### G1 — Engineering foundation
 - [x] Establish initial repository layout and package boundaries.
-- [x] Set Node.js 22 minimum and TypeScript 5.9 dependency range.\n- [ ] Pin exact Node.js, TypeScript, Solidity, Foundry, and package-manager versions.
-- [x] Add TypeScript typecheck, domain unit tests, and CI workflow.\n- [ ] Add formatting, lint, Solidity-test, and security-analysis workflows.
-- [x] Add safe example configuration and secret ignore rules.\n- [ ] Add strict environment-variable schema validation.
+- [x] Set Node.js 22 minimum and TypeScript 5.9 dependency range.
+- [ ] Pin exact Node.js, TypeScript, Solidity, Foundry, and package-manager versions.
+- [x] Add TypeScript typecheck, domain unit tests, and CI workflow.
+- [ ] Add formatting, lint, Solidity-test, and security-analysis workflows.
+- [x] Add safe example configuration and secret ignore rules.
+- [ ] Add strict environment-variable schema validation.
 - [ ] Add contribution, local setup, and secret-handling documentation.
 - Exit: clean install and all baseline checks pass in CI.
 
@@ -31,9 +34,12 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - [x] Add read-only JSON-RPC client for chain ID, block number, block header reads, and block-pinned `eth_call`.
 - [x] Add chain identity probe that rejects mismatched RPC endpoints.
 - [ ] Add retry/backoff, provider health scoring, and multi-source failover policy.
-- [x] Implement an initial V2-compatible pool adapter with ABI validation and same-block reads.\n- [ ] Add validated token metadata and lending protocol adapters.
-- [x] Read pool token addresses and reserves at a pinned block (adapter implemented; live RPC verification pending).\n- [ ] Read live token metadata and gas data from configured endpoints.
-- [x] Attach chain, block number/hash, block timestamp, retrieval time, source label, and live-mode provenance to pool snapshots.\n- [ ] Add centralized freshness policy and cross-source consistency checks.
+- [x] Implement an initial V2-compatible pool adapter with ABI validation and same-block reads.
+- [ ] Add validated token metadata and lending protocol adapters.
+- [x] Read pool token addresses and reserves at a pinned block (adapter implemented; live RPC verification pending).
+- [ ] Read live token metadata and gas data from configured endpoints.
+- [x] Attach chain, block number/hash, block timestamp, retrieval time, source label, and live-mode provenance to pool snapshots.
+- [ ] Add centralized freshness policy and cross-source consistency checks.
 - [ ] Reject stale, malformed, inconsistent, or unavailable data.
 - Exit: reproducible live snapshots with source and block evidence; no mock fallback presented as live.
 
