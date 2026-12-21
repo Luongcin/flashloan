@@ -33,9 +33,11 @@ export function quoteConstantProduct(edge:MarketEdge,amountIn:bigint,feeBps:numb
  if(amountIn<=0n)throw new RangeError("amountIn must be positive");
  if(edge.reserveIn<=0n||edge.reserveOut<=0n)throw new RangeError("Pool reserves must be positive");
  if(edge.tokenIn.toLowerCase()===edge.tokenOut.toLowerCase())throw new Error("Route leg tokens must differ");
- const amountAfterFee=amountIn*BigInt(10_000-feeBps)/10_000n;
+ const feeAdjustedNumerator=amountIn*BigInt(10_000-feeBps);
+ const amountAfterFee=feeAdjustedNumerator/10_000n;
  if(amountAfterFee<=0n)throw new Error("Input amount is fully consumed by fee rounding");
- const amountOut=amountAfterFee*edge.reserveOut/(edge.reserveIn+amountAfterFee);
+ // Keep the fee fraction exact through the AMM division; avoid double-rounding.
+ const amountOut=feeAdjustedNumerator*edge.reserveOut/(edge.reserveIn*10_000n+feeAdjustedNumerator);
  if(amountOut<=0n||amountOut>=edge.reserveOut)throw new Error("Invalid output amount");
  return {pool:edge.pool,tokenIn:edge.tokenIn,tokenOut:edge.tokenOut,amountIn,amountAfterFee,amountOut,feeBps};
 }
