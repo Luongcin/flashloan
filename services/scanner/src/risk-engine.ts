@@ -38,8 +38,9 @@ export function assessArbitrageRisk(args:{
  if(args.provenance.length===0)reasons.push("PROVENANCE_MISSING");
  for(const item of args.provenance){
   if(item.mode!=="live")reasons.push("NON_LIVE_DATA");
-  if(item.chainId!==q.chainId||item.blockNumber!==q.blockNumber||item.blockHash.toLowerCase()!==q.blockHash.toLowerCase())reasons.push("PROVENANCE_BLOCK_MISMATCH");
-  if(!item.source||!/^0x[0-9a-fA-F]{64}$/.test(item.blockHash)||!Number.isSafeInteger(item.retrievedAt)||!Number.isSafeInteger(item.observedAt)||item.observedAt>item.retrievedAt||item.retrievedAt>now)reasons.push("INVALID_PROVENANCE");
+  const validHash=typeof item.blockHash==="string"&&/^0x[0-9a-fA-F]{64}$/.test(item.blockHash);
+  if(item.chainId!==q.chainId||item.blockNumber!==q.blockNumber||!validHash||item.blockHash.toLowerCase()!==q.blockHash.toLowerCase())reasons.push("PROVENANCE_BLOCK_MISMATCH");
+  if(!item.source||!validHash||!Number.isSafeInteger(item.retrievedAt)||!Number.isSafeInteger(item.observedAt)||item.observedAt>item.retrievedAt||item.retrievedAt>now)reasons.push("INVALID_PROVENANCE");
   else if(Number.isSafeInteger(p.maximumDataAgeMs)&&p.maximumDataAgeMs>=0&&now-item.retrievedAt>p.maximumDataAgeMs)reasons.push("STALE_DATA");
  }
  return {approved:reasons.length===0,reasonCodes:[...new Set(reasons)],policyVersion:p.version,evaluatedAt:now};
