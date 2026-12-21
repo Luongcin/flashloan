@@ -27,8 +27,11 @@ Baseline: architecture v1.0 in [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md).
 - Exit: clean install and all baseline checks pass in CI.
 
 ### G2 — Live data
-- [ ] Implement chain registry for initial EVM networks.
-- [ ] Implement read-only RPC adapters and chain health checks.
+- [x] Add initial seven-network chain registry and environment-based RPC configuration.
+- [x] Add read-only JSON-RPC client for chain ID, block number, and block header reads.
+- [x] Add chain identity probe that rejects mismatched RPC endpoints.
+- [ ] Add retry/backoff, provider health scoring, and multi-source failover policy.
+- [ ] Implement validated pool/token/lending data adapters.
 - [ ] Read live blocks, token metadata, pool state, and gas data.
 - [ ] Attach provenance, block number, retrieval time, and freshness.
 - [ ] Reject stale, malformed, inconsistent, or unavailable data.
