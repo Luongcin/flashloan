@@ -102,11 +102,10 @@ contract FlashloanReceiverBaseTest {
     }
 
     function testSuccessfulLoanRepaysAndConsumesAllowance() external {
-        (MockFlashloanToken token,, TestReceiver receiver) = _setup(10);
-        MockFlashloanProvider(address(receiver.provider())).configure(address(token), 10, false);
+        (MockFlashloanToken token, MockFlashloanProvider provider, TestReceiver receiver) = _setup(10);
         receiver.requestFlashloan(address(token), 100, "");
-        require(token.balanceOf(address(receiver.provider())) == 110, "principal plus premium not repaid");
-        require(token.allowance(address(receiver), address(receiver.provider())) == 0, "allowance remains");
+        require(token.balanceOf(address(provider)) == 110, "principal plus premium not repaid");
+        require(token.allowance(address(receiver), address(provider)) == 0, "allowance remains");
     }
 
     function testRejectsPremiumAboveConfiguredCap() external {
