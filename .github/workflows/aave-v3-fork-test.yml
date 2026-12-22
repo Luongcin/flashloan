@@ -1,0 +1,55 @@
+name: Aave V3 Ethereum Fork Integration Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider_address:
+        description: "Aave V3 Ethereum PoolAddressesProvider"
+        required: true
+        default: "0x2f39d218133AFaB8F2B819B1066c7E434Ad94E9e"
+        type: string
+      asset_address:
+        description: "Reserve asset address (default WETH)"
+        required: true
+        default: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+        type: string
+      amount_raw:
+        description: "Flashloan amount in token base units (default 0.001 WETH)"
+        required: true
+        default: "1000000000000000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  fork-test:
+    name: Simulate Aave flashloan on a local Ethereum fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Require RPC secret
+        env:
+          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL }}
+        run: |
+          if [ -z "$ETHEREUM_RPC_URL" ]; then
+            echo "::error::Missing ETHEREUM_RPC_URL repository secret."
+            exit 1
+          fi
+
+      - name: Run forked Aave integration test (no broadcast)
+        env:
+          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL }}
+          AAVE_V3_ETHEREUM_POOL_ADDRESSES_PROVIDER: ${{ inputs.provider_address }}
+          AAVE_V3_FORK_ASSET: ${{ inputs.asset_address }}
+          AAVE_V3_FORK_AMOUNT: ${{ inputs.amount_raw }}
+        run: |
+          forge test --match-path 'contracts/test/AaveV3EthereumFork.t.sol' --fork-url "$ETHEREUM_RPC_URL" -vvv
