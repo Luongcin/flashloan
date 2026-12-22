@@ -108,7 +108,7 @@ contract MockUniswapV2Pair {
         require(asset.transfer(to, amount0Out), "send");
         (bool ok,) = to.call(abi.encodeWithSignature("uniswapV2Call(address,uint256,uint256,bytes)", msg.sender, amount0Out, amount1Out, data));
         require(ok, "callback");
-        require(asset.balanceOf(address(this)) >= beforeBalance + (amount0Out * 1000 + 996) / 997, "invariant");
+        require(asset.balanceOf(address(this)) >= beforeBalance + ((amount0Out * 1000 + 996) / 997) - amount0Out, "invariant");
     }
 }
 
@@ -172,7 +172,7 @@ contract ProviderAdaptersIntegrationTest {
         UniswapV2FlashSwapAdapter adapter = new UniswapV2FlashSwapAdapter(address(pair));
         ProviderAdapterTestReceiver receiver = _receiver(address(adapter), token, 10);
         receiver.requestFlashloan(address(token), 100, "");
-        require(token.balanceOf(address(pair)) == 10_101, "Uniswap V2 invariant repayment");
+        require(token.balanceOf(address(pair)) == 10_001, "Uniswap V2 invariant repayment");
         require(token.allowance(address(receiver), address(adapter)) == 0, "Uniswap receiver allowance");
     }
 }
