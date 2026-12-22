@@ -1,0 +1,55 @@
+# Provider deployment registry and live-read status
+
+Reviewed: 2026-12-22. Registry records below are addresses published by the official protocol sources linked on each record. They are not yet independently bytecode-verified by this repository's RPC probes. All records have `executionEligible: false`.
+
+## Coverage
+
+| Provider | Ethereum | Arbitrum | Base | BNB | Polygon | Optimism | Avalanche |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Aave V3 PoolAddressesProvider | Listed | Listed | Listed | Listed | Listed | Listed | Listed |
+| Balancer V2 Vault | Listed | Listed | Listed | Listed | Listed | Listed | Listed |
+| Balancer V3 Vault | Listed | Listed | Listed | — | — | Listed | Listed |
+| Morpho Blue | Listed | Listed | Listed | Listed | Listed | Listed | Listed |
+| SparkLend PoolAddressesProvider | Listed | — | — | — | — | — | — |
+| Uniswap V2 Factory | Listed | Listed | Listed | Listed | Listed | Listed | Listed |
+| Maker DssFlash | Not admitted | — | — | — | — | — | — |
+| ERC-3156 generic | Lender-specific | Lender-specific | Lender-specific | Lender-specific | Lender-specific | Lender-specific | Lender-specific |
+
+"Listed" means the official source publishes a deployment address. It does not assert that a particular asset is supported, enabled for flash borrowing, liquid, or safe to use. Balancer V3 on BNB and Polygon is deliberately absent because the active deployment files checked did not list a V3 Vault there. SparkLend is currently supported on Ethereum; the former Gnosis deployment is deprecated.
+
+## Runtime verification
+
+- `verifyProviderDeploymentCode(...)` checks the configured RPC chain ID and reads bytecode at the published address at a pinned block.
+- Result `code_present` means only that non-empty code exists at that address. It does not verify source equivalence, proxy implementation, ABI behavior, or protocol identity.
+- `readCustodyLiquidity(...)` reads ERC-20 `balanceOf(provider)` at a pinned block for Morpho Blue and Balancer V2/V3. It deliberately does not apply this shortcut to Aave or Spark because their reserve liquidity is represented through reserve/aToken accounting.
+- Every result remains `executionEligible: false`.
+
+## Important adapter/deployment distinctions
+
+- Aave and Spark registry entries are PoolAddressesProvider addresses. Resolve the current Pool from the provider on-chain; do not hardcode the Pool proxy from a stale snapshot.
+- Uniswap V2 registry entries are factories, not flash-loan pools. A token pair must be resolved from the factory and each pair must be checked for code, token ordering, reserves, and exact repayment constraints before an adapter can use it.
+- Balancer V2/V3 entries are Vault addresses; their callbacks and accounting are different and remain separate adapters.
+- Morpho Blue entries are core protocol addresses; the token balance at the Morpho contract is the first liquidity bound, not a market-specific guarantee.
+- ERC-3156 is an interface standard, not a lender. Add one record per independently verified lender.
+- Maker DssFlash is not enabled in the catalog until the exact module address, chain, DAI token and ERC-3156 behavior are verified from a current official deployment source.
+
+## Primary upstream sources
+
+- Aave Address Book: https://github.com/aave-dao/aave-address-book
+- Aave PoolAddressesProvider behavior: https://aave.com/docs/aave-v3/smart-contracts/pool-addresses-provider
+- Balancer V2/V3 deployments: https://github.com/balancer/balancer-deployments
+- Morpho Blue addresses: https://docs.morpho.org/developers/contracts/addresses/
+- SparkLend supported networks and contracts: https://docs.spark.finance/products/sparklend
+- Uniswap V2 factories: https://developers.uniswap.org/docs/protocols/v2/deployments
+
+## Next qualification gates
+
+1. Run `verifyProviderDeploymentCode` against RPC endpoints for every listed record and save block-pinned results.
+2. Resolve Aave/Spark Pool proxies and reserve data at the same block; check active/paused/flashLoanEnabled flags and live premiums.
+3. Read Balancer V2 fee configuration and Vault custody balances; verify V3 unlock/settle behavior and custody balances.
+4. Check Morpho bytecode and live token balances; validate token decimals and transfer behavior.
+5. Resolve Uniswap V2 pairs from factories for each configured token pair; read reserves and actual token balances.
+6. Add Maker DssFlash only after verifying the exact module deployment; add ERC-3156 lenders one at a time.
+7. Fork-test each chain/protocol pair. A successful mock CI run is not a live protocol qualification.
+
+No mainnet transaction is submitted by these scanner modules. Execution remains disabled.
