@@ -43,3 +43,33 @@ test("separates pricing and risk failures instead of ranking them",()=>{
  assert.ok(result.riskRejected[0].reasonCodes.includes("PROVIDER_PROVENANCE_MISMATCH"));
  assert.ok(result.rejected.length>0);
 });
+
+test("uses same-block gas conversion evidence for opportunity pricing",()=>{
+ const candidate=input("gas-evidence","gas-1",2n);
+ delete candidate.gasCostInStartToken;
+ candidate.gasCostConversion={chainId:1,blockNumber:9n,blockHash:hash,nativeGasCost:20n,
+  startTokenGasCost:15n,wrappedNative:token,startToken:token,conversionPools:[],slippageBps:0,
+  source:"wrapped-native-identity",executionEnabled:false};
+ const result=evaluateProviderOpportunityCandidates([candidate]);
+ assert.equal(result.ranked.length,1);
+ assert.equal(result.ranked[0].quote.gasCost,15n);
+});
+
+test("rejects gas conversion evidence from another block or token",()=>{
+ const candidate=input("bad-gas-evidence","gas-2",2n);
+ delete candidate.gasCostInStartToken;
+ candidate.gasCostConversion={chainId:1,blockNumber:8n,blockHash:hash,nativeGasCost:20n,
+  startTokenGasCost:15n,wrappedNative:token,startToken:token,conversionPools:[],slippageBps:0,
+  source:"wrapped-native-identity",executionEnabled:false};
+ const result=evaluateProviderOpportunityCandidates([candidate]);
+ assert.equal(result.ranked.length,0);
+ assert.ok(result.pricingRejected[0].reasonCodes.includes("GAS_COST_CONVERSION_PROVENANCE_MISMATCH"));
+});
+
+test("requires either explicit gas conversion evidence or a start-token gas cost",()=>{
+ const candidate=input("missing-gas","gas-3",2n);
+ delete candidate.gasCostInStartToken;
+ const result=evaluateProviderOpportunityCandidates([candidate]);
+ assert.equal(result.ranked.length,0);
+ assert.ok(result.pricingRejected[0].reasonCodes.includes("GAS_COST_CONVERSION_REQUIRED"));
+});
