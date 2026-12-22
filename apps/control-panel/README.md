@@ -33,6 +33,8 @@ Open `http://127.0.0.1:4173` on the same machine. The default bind address is lo
 
 ## Security boundary
 
+The RPC probe rejects loopback, private, link-local, and selected reserved address ranges after DNS lookup. This is defense-in-depth, not a substitute for outbound network policy or a hardened deployment gateway.
+
 - RPC URLs are sent only to this server and encrypted with AES-256-GCM before disk storage.
 - RPC URL values are never returned by the API after save.
 - Login uses an HttpOnly, SameSite=Strict session cookie, with an eight-hour in-memory session.
