@@ -39,6 +39,7 @@ contract AaveAdapterTestReceiver is IFlashloanReceiverCallback {
     uint256 public premiumCap;
     bool public acceptCallback = true;
     constructor(address adapter_) { adapter=adapter_; }
+    function requestLoan(address asset,uint256 amount,bytes calldata data) external { IFlashloanProviderAdapter(adapter).flashLoan(address(this),asset,amount,data); }
     function setPremiumCap(uint256 cap) external { premiumCap=cap; }
     function setAcceptCallback(bool value) external { acceptCallback=value; }
     function onFlashloan(address initiator,address asset,uint256 amount,uint256 premium,bytes calldata)
@@ -70,7 +71,7 @@ contract AaveV3ProviderAdapterTest {
     function testBridgesAaveCallbackAndRepaysPool() external {
         (AaveAdapterTestToken token,AaveAdapterTestPool pool,
          AaveV3ProviderAdapter adapter,AaveAdapterTestReceiver receiver)=_setup(5);
-        adapter.flashLoan(address(receiver),address(token),100,hex"1234");
+        receiver.requestLoan(address(token),100,hex"1234");
         require(token.balanceOf(address(pool))==105,"pool repayment");
         require(token.balanceOf(address(adapter))==0,"adapter residual");
         require(token.allowance(address(adapter),address(pool))==0,"pool allowance");
@@ -91,14 +92,14 @@ contract AaveV3ProviderAdapterTest {
 
     function testRejectsPremiumAboveReceiverCap() external {
         (AaveAdapterTestToken token,,AaveV3ProviderAdapter adapter,)=_setup(11);
-        (bool ok,)=address(adapter).call(abi.encodeWithSelector(adapter.flashLoan.selector,adapter.receiver(),address(token),100,bytes("")));
+        (bool ok,)=address(receiver).call(abi.encodeWithSelector(receiver.requestLoan.selector,address(token),100,bytes("")));
         require(!ok,"premium above cap accepted");
     }
 
     function testRejectsReceiverCallbackFalse() external {
         (AaveAdapterTestToken token,,AaveV3ProviderAdapter adapter,AaveAdapterTestReceiver receiver)=_setup(1);
         receiver.setAcceptCallback(false);
-        (bool ok,)=address(adapter).call(abi.encodeWithSelector(adapter.flashLoan.selector,address(receiver),address(token),100,bytes("")));
+        (bool ok,)=address(receiver).call(abi.encodeWithSelector(receiver.requestLoan.selector,address(token),100,bytes("")));
         require(!ok,"false callback accepted");
     }
 }
