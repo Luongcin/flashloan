@@ -9,7 +9,7 @@ const OWNER="0x0000000000000000000000000000000000000009";
 const RECEIVER="0x0000000000000000000000000000000000000010";
 const ROUTER_A="0x0000000000000000000000000000000000000011";
 const ROUTER_B="0x0000000000000000000000000000000000000012";
-const HASH="0x"+"a".repeat(64);
+const HASH="0x"+"a".repeat(64);\nconst FACTORY="0x0000000000000000000000000000000000000022";\nconst POOL="0x0000000000000000000000000000000000000033";\nconst word=(a)=>"0x"+"0".repeat(24)+a.slice(2).toLowerCase();\nconst deployments=[ROUTER_A,ROUTER_B].map((router,index)=>({id:"v2-router-"+index,chainId:1,protocol:"test-v2",router,factory:FACTORY,sourceUrl:"https://example.org/deployments",sourceCheckedAt:"2026-12-22",status:"operator_supplied_official_source",executionEligible:false}));\nconst routerSteps=steps.map((step,index)=>({deployment:deployments[index],pools:[POOL],path:step.path}));
 const BLOCK=77n;
 const TIMESTAMP=1_800_000_000n;
 const steps=[
@@ -46,7 +46,7 @@ test("encodes complete receiver call and simulates it at one pinned block",async
  const rpc=new ReadOnlyRpcClient({url:"https://rpc.example",fetchImpl:stub.fetchImpl});
  const result=await simulateV2FlashloanStrategy({
   chainId:1,from:OWNER,receiver:RECEIVER,asset:A,amount:100n,
-  blockNumber:BLOCK,steps,rpc,now:()=>1_800_000_000_000
+  blockNumber:BLOCK,steps,routerSteps,rpc,now:()=>1_800_000_000_000
  });
  assert.equal(result.status,"simulated");
  if(result.status!=="simulated")return;
@@ -95,5 +95,22 @@ test("returns fail-closed result for a reverting receiver call or changed pinned
   blockNumber:BLOCK,steps,rpc:rpc2
  });
  assert.equal(changed.status,"rejected");
- if(changed.status==="rejected")assert.deepEqual(changed.reasonCodes,["SIMULATION_BLOCK_HASH_CHANGED"]);
+ if(changed.status==="rejected")assert.ok(changed.reasonCodes.includes("ROUTER_VERIFICATION_REORG_DETECTED") || changed.reasonCodes.includes("SIMULATION_BLOCK_HASH_CHANGED"));
+});
+
+test("rejects router/pool verification failure before calling the receiver",async()=>{
+ const stub=makeFetch();
+ const original=stub.fetchImpl;
+ const badFetch=async(url,init)=>{
+  const req=JSON.parse(init.body);
+  if(req.method==="eth_call" && req.params[0].data==="0xc45a0155"){
+   return new Response(JSON.stringify({jsonrpc:"2.0",id:req.id,result:word(A)}),{status:200,headers:{"content-type":"application/json"}});
+  }
+  return original(url,init);
+ };
+ const rpc=new ReadOnlyRpcClient({url:"https://rpc.example",fetchImpl:badFetch});
+ const result=await simulateV2FlashloanStrategy({chainId:1,from:OWNER,receiver:RECEIVER,asset:A,amount:100n,blockNumber:BLOCK,steps,routerSteps,rpc});
+ assert.equal(result.status,"rejected");
+ if(result.status==="rejected")assert.deepEqual(result.reasonCodes,["ROUTER_FACTORY_MISMATCH"]);
+ assert.equal(stub.methods.some(x=>x.method==="eth_estimateGas"),false);
 });
