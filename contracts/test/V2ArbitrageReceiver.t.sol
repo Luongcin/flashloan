@@ -102,7 +102,7 @@ contract V2ArbitrageReceiverTest {
     }
 
     function testRejectsRouterOutsideAllowlist() external {
-        (V2TestToken tokenA,V2TestToken tokenB,V2TestProvider,
+        (V2TestToken tokenA,V2TestToken tokenB,,
          V2TestRouter routerAB,V2TestRouter routerBA,V2ArbitrageReceiver receiver)=_setup();
         receiver.setRouterPolicy(address(routerBA),false);
         bytes memory data=_strategy(receiver,tokenA,tokenB,routerAB,routerBA,block.timestamp+60,110,121);
@@ -111,7 +111,7 @@ contract V2ArbitrageReceiverTest {
     }
 
     function testRejectsStaleDeadline() external {
-        (V2TestToken tokenA,V2TestToken tokenB,V2TestProvider,
+        (V2TestToken tokenA,V2TestToken tokenB,,
          V2TestRouter routerAB,V2TestRouter routerBA,V2ArbitrageReceiver receiver)=_setup();
         bytes memory data=_strategy(receiver,tokenA,tokenB,routerAB,routerBA,block.timestamp-1,110,121);
         (bool ok,)=address(receiver).call(abi.encodeCall(receiver.requestFlashloan,(address(tokenA),100,data)));
@@ -127,7 +127,7 @@ contract V2ArbitrageReceiverTest {
     }
 
     function testRejectsRouteThatDoesNotReturnBorrowedAsset() external {
-        (V2TestToken tokenA,V2TestToken tokenB,V2TestProvider,
+        (V2TestToken tokenA,V2TestToken tokenB,,
          V2TestRouter routerAB,,V2ArbitrageReceiver receiver)=_setup();
         V2ArbitrageReceiver.SwapStep[] memory steps=new V2ArbitrageReceiver.SwapStep[](2);
         address[] memory pathAB=new address[](2); pathAB[0]=address(tokenA); pathAB[1]=address(tokenB);
