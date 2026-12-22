@@ -138,3 +138,12 @@ The compatibility result is always `executionEligible: false`. This is a pre-sim
 Deployment avoids a circular immutable-address dependency: deploy the adapter with the Pool and owner, deploy the strategy receiver using the adapter address, then the owner binds that receiver exactly once with `setReceiver`. The receiver cannot be changed afterward.
 
 `contracts/test/AaveV3ProviderAdapter.t.sol` tests the bridge using local mocks: callback/repayment, unauthorized caller, receiver rebinding, premium-cap rejection, and callback rejection. These tests do **not** prove compatibility with a live Aave Pool or fork. Aave's official deployed Pool address and the receiver's provider wiring still require chain-specific RPC verification and fork tests. The adapter is unaudited, experimental, and remains execution-disabled. No other provider family is supported by this adapter.
+
+
+## Balancer V2 normalized provider adapter (experimental)
+
+`contracts/src/adapters/BalancerV2ProviderAdapter.sol` implements the Balancer V2 Vault's `flashLoan(recipient, tokens, amounts, userData)` and `receiveFlashLoan(tokens, amounts, feeAmounts, userData)` flow. It deliberately requests exactly one asset because the current normalized receiver callback represents one asset per loan. The adapter validates the Vault caller, active loan state, one-element callback arrays, exact asset and amount, forwards principal and the Vault-supplied fee to the bound receiver, pulls principal plus fee back, and grants the Vault an exact temporary allowance.
+
+The receiver is bound once by the adapter owner after deployment. `contracts/test/BalancerV2ProviderAdapter.t.sol` contains five mock-based tests for callback/repayment, unauthorized callers, receiver rebinding, fee-cap rejection, false normalized callbacks, and unexpected multi-asset callbacks (six tests total).
+
+This adapter is **not** a Balancer V3 adapter. The Balancer V3 Vault uses a different interface and must have a separate implementation. Mock tests do not establish compatibility with a live Balancer V2 Vault, deployed Vault address, chain-specific configuration, or real token behavior. The adapter remains unaudited and execution-disabled.
