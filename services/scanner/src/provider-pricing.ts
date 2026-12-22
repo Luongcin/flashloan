@@ -27,7 +27,7 @@ export function priceCycleWithProvider(args: {
   if (q.chainId !== args.cycle.chainId) reasons.push("PROVIDER_CHAIN_MISMATCH");
   if (q.asset.toLowerCase() !== args.cycle.startToken.toLowerCase()) reasons.push("PROVIDER_ASSET_MISMATCH");
   if (q.amount !== args.amountIn) reasons.push("PROVIDER_AMOUNT_MISMATCH");
-  if (q.blockNumber !== args.cycle.blockNumber) reasons.push("PROVIDER_BLOCK_MISMATCH");
+  if (q.blockNumber !== args.cycle.blockNumber || q.blockHash.toLowerCase() !== args.cycle.blockHash.toLowerCase()) reasons.push("PROVIDER_BLOCK_MISMATCH");
   if (q.liquidity < args.amountIn) reasons.push("PROVIDER_CAPACITY_INSUFFICIENT");
   if (q.feeAmount === null) reasons.push("PROVIDER_FEE_UNAVAILABLE");
   if (q.reserveActive === false) reasons.push("PROVIDER_RESERVE_INACTIVE");
