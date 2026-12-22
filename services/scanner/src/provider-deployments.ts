@@ -9,7 +9,7 @@ export interface ProviderDeploymentRecord {
   readonly kind: ProviderDeploymentKind;
   readonly address: Address;
   readonly sourceUrl: string;
-  readonly sourceRevision: string;
+  readonly sourceCheckedAt: string;
   /** Address is published by the official protocol registry; RPC bytecode is checked separately. */
   readonly status: "official_registry_address";
   readonly executionEligible: false;
@@ -22,7 +22,7 @@ const UNISWAP_BOOK = "https://developers.uniswap.org/docs/protocols/v2/deploymen
 const SPARK_BOOK = "https://docs.spark.finance/products/sparklend";
 
 function record(id: string, chainId: ChainId, protocol: FlashloanProtocol, kind: ProviderDeploymentKind, address: string, sourceUrl: string): ProviderDeploymentRecord {
-  return { id, chainId, protocol, kind, address: address as Address, sourceUrl, sourceRevision: "official-source-snapshot:2026-12-22", status: "official_registry_address", executionEligible: false };
+  return { id, chainId, protocol, kind, address: address as Address, sourceUrl, sourceCheckedAt: "2026-12-22", status: "official_registry_address", executionEligible: false };
 }
 
 const rows: ProviderDeploymentRecord[] = [];
