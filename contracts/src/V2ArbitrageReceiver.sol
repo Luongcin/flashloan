@@ -60,7 +60,7 @@ contract V2ArbitrageReceiver is FlashloanReceiverBase {
         emit StrategyTokenPolicyUpdated(token, allowed);
     }
 
-    function _safeApprove(address token, address spender, uint256 value) private {
+    function _safeApproveRouter(address token, address spender, uint256 value) private {
         (bool ok, bytes memory result) = token.call(
             abi.encodeWithSelector(IERC20Flashloan.approve.selector, spender, value)
         );
@@ -106,8 +106,8 @@ contract V2ArbitrageReceiver is FlashloanReceiverBase {
 
             address outputToken = step.path[step.path.length - 1];
             uint256 outputBalanceBefore = IERC20Flashloan(outputToken).balanceOf(address(this));
-            _safeApprove(currentToken, step.router, 0);
-            _safeApprove(currentToken, step.router, currentAmount);
+            _safeApproveRouter(currentToken, step.router, 0);
+            _safeApproveRouter(currentToken, step.router, currentAmount);
 
             uint256[] memory amounts = IV2ExactInputRouter(step.router).swapExactTokensForTokens(
                 currentAmount,
@@ -117,7 +117,7 @@ contract V2ArbitrageReceiver is FlashloanReceiverBase {
                 strategy.deadline
             );
 
-            _safeApprove(currentToken, step.router, 0);
+            _safeApproveRouter(currentToken, step.router, 0);
             if (IERC20Flashloan(currentToken).allowance(address(this), step.router) != 0) {
                 revert AllowanceNotCleared();
             }
