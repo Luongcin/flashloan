@@ -59,6 +59,7 @@ export interface LiveProviderQuote {
   asset: Address;
   amount: bigint;
   blockNumber: bigint;
+  blockHash: Hex;
   liquidity: bigint;
   feeAmount: bigint | null;
   feeModel: "pool_premium_bps" | "balancer_v2_1e18" | "zero_fee_protocol" | "erc3156_lender_quote";
@@ -77,7 +78,7 @@ async function quoteAaveFamily(
   deployment: ProviderDeploymentRecord, asset: Address, amount: bigint,
   rpc: ReadOnlyRpcClient, block: bigint,
 ): Promise<LiveProviderQuote> {
-  const providerCode = await rpc.getCode(deployment.address, block);
+  const blockInfo = await rpc.getBlockByNumber(block);\n  if (!blockInfo) throw new Error("Pinned provider block is unavailable");\n  const providerCode = await rpc.getCode(deployment.address, block);
   if (providerCode === "0x") throw new Error("PoolAddressesProvider has no bytecode");
   const poolResult = await rpc.ethCall(deployment.address, SELECTOR.getPool, block);
   const pool = decodeAddressWord(poolResult);
@@ -100,7 +101,7 @@ async function quoteAaveFamily(
   const liquidity = await tokenBalance(rpc, asset, aToken, block);
   return {
     deploymentId: deployment.id, chainId: deployment.chainId, protocol: deployment.protocol,
-    asset, amount, blockNumber: block, liquidity,
+    asset, amount, blockNumber: block, blockHash: blockInfo.hash, liquidity,
     feeAmount: (amount * premiumBps + 5_000n) / 10_000n, feeModel: "pool_premium_bps",
     reserveActive: active, reservePaused: paused, flashLoanEnabled,
     resolvedPool: pool, liquidityHolder: aToken,
@@ -113,7 +114,7 @@ async function quoteErc3156AtBlock(
   lender: Address, chainId: number, asset: Address, amount: bigint,
   rpc: ReadOnlyRpcClient, block: bigint, protocol: "erc3156_generic" | "maker_dss_flash",
 ): Promise<LiveProviderQuote> {
-  const [maxResult, feeResult] = await Promise.all([
+  const blockInfo = await rpc.getBlockByNumber(block);\n  if (!blockInfo) throw new Error("Pinned lender block is unavailable");\n  const [maxResult, feeResult] = await Promise.all([
     rpc.ethCall(lender, `${SELECTOR.erc3156MaxFlashLoan}${addressWord(asset)}` as Hex, block),
     rpc.ethCall(lender, `${SELECTOR.erc3156FlashFee}${addressWord(asset)}${word(amount)}` as Hex, block),
   ]);
@@ -123,7 +124,7 @@ async function quoteErc3156AtBlock(
   return {
     deploymentId: `${protocol}-${chainId}-${lender.toLowerCase()}`, chainId,
     protocol, asset, amount, blockNumber: block,
-    liquidity: max, feeAmount: fee, feeModel: "erc3156_lender_quote",
+    liquidity: max, blockHash: blockInfo.hash, feeAmount: fee, feeModel: "erc3156_lender_quote",
     liquidityHolder: lender, source: "pinned_block_eth_call", executionEligible: false,
   };
 }
@@ -195,20 +196,20 @@ export async function readLiveProviderQuote(
   }
   if (deployment.protocol === "morpho_blue" || deployment.protocol === "balancer_v2" || deployment.protocol === "balancer_v3") {
     if (await rpc.getCode(deployment.address, block) === "0x") throw new Error("Provider contract has no bytecode at pinned block");
-    const liquidity = await tokenBalance(rpc, asset, deployment.address, block);
+    const blockInfo = await rpc.getBlockByNumber(block);\n    if (!blockInfo) throw new Error("Pinned provider block is unavailable");\n    const liquidity = await tokenBalance(rpc, asset, deployment.address, block);
     if (deployment.protocol === "balancer_v2") {
       const feeResult = await rpc.ethCall(deployment.address, SELECTOR.balancerV2FlashFee, block);
       const feePercentage = decodeUint(feeResult);
       return {
         deploymentId: deployment.id, chainId: deployment.chainId, protocol: deployment.protocol,
-        asset, amount, blockNumber: block, liquidity,
+        asset, amount, blockNumber: block, blockHash: blockInfo.hash, liquidity,
         feeAmount: (amount * feePercentage + (10n ** 18n - 1n)) / (10n ** 18n), feeModel: "balancer_v2_1e18",
         liquidityHolder: deployment.address, source: "pinned_block_eth_call", executionEligible: false,
       };
     }
     return {
       deploymentId: deployment.id, chainId: deployment.chainId, protocol: deployment.protocol,
-      asset, amount, blockNumber: block, liquidity, feeAmount: 0n,
+      asset, amount, blockNumber: block, blockHash: blockInfo.hash, liquidity, feeAmount: 0n,
       feeModel: "zero_fee_protocol", liquidityHolder: deployment.address,
       source: "pinned_block_eth_call", executionEligible: false,
     };
