@@ -55,7 +55,7 @@ test("supports multiple networks and assets without assuming same token address"
     dexDeploymentIds: ["base-v2-a"], requestedMode: "scan"
   });
   assert.equal(result.ok, false);
-  if (!result.ok) assert.ok(result.reasonCodes.includes("FLASHLOAN_PROVIDER_NOT_CONFIGURED"));
+  if (!result.ok) assert.ok(result.reasonCodes.includes("FLASHLOAN_PROVIDER_NOT_CONFIGURED_OR_ELIGIBLE"));
 });
 
 test("rejects disabled chains, assets, strategies and providers", () => {
@@ -108,4 +108,38 @@ test("rejects duplicate and malformed configuration records", () => {
   const reasons = validatePlatformConfig(altered);
   assert.ok(reasons.some((reason) => reason.startsWith("DUPLICATE_ASSET:")));
   assert.ok(reasons.includes("DUPLICATE_STRATEGY:cross_dex"));
+});
+
+test("returns multiple eligible providers when no single provider is forced", () => {
+  const second = {
+    ...config.providers[0],
+    id: "morpho-eth",
+    protocol: "morpho_blue",
+    providerAddress: "0x0000000000000000000000000000000000000021",
+    feeBps: 0,
+    feeModel: "zero_fee_but_liquidity_limited",
+    feeSource: "morpho-live-fee:v1",
+    interfaceVersion: "morpho-blue-flashloan-v1"
+  };
+  const multi = { ...config, providers: [...config.providers, second] };
+  const result = resolvePlatformCapability(multi, {
+    chainId: 1, asset: A, strategy: "cross_dex",
+    providerIds: ["aave-eth", "morpho-eth"],
+    dexDeploymentIds: ["eth-v2-a"], requestedMode: "scan"
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.deepEqual(result.providers.map(p => p.id).sort(), ["aave-eth", "morpho-eth"]);
+});
+
+test("excludes unselected providers from multi-provider capability resolution", () => {
+  const second = {
+    ...config.providers[0], id: "morpho-eth", protocol: "morpho_blue",
+    providerAddress: "0x0000000000000000000000000000000000000021"
+  };
+  const result = resolvePlatformCapability({ ...config, providers: [...config.providers, second] }, {
+    chainId: 1, asset: A, strategy: "cross_dex",
+    providerIds: ["morpho-eth"], dexDeploymentIds: ["eth-v2-a"], requestedMode: "scan"
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) assert.deepEqual(result.providers.map(p => p.id), ["morpho-eth"]);
 });
