@@ -25,7 +25,8 @@ interface IAaveV3FlashloanToken {
 /// @dev One adapter instance is bound to one receiver and one Pool. Experimental, unaudited.
 contract AaveV3ProviderAdapter is IFlashloanProviderAdapter {
     address public immutable pool;
-    address public immutable receiver;
+    address public receiver;
+    address public immutable owner;
 
     bool private loanActive;
     bool private callbackSeen;
@@ -39,17 +40,26 @@ contract AaveV3ProviderAdapter is IFlashloanProviderAdapter {
     error TokenOperationFailed();
     error RepaymentNotObserved();
     error ZeroAddress();
+    error ReceiverAlreadySet();
 
-    constructor(address pool_, address receiver_) {
-        if (pool_ == address(0) || receiver_ == address(0)) revert ZeroAddress();
-        if (pool_.code.length == 0 || receiver_.code.length == 0) revert ZeroAddress();
+    constructor(address pool_, address owner_) {
+        if (pool_ == address(0) || owner_ == address(0)) revert ZeroAddress();
+        if (pool_.code.length == 0) revert ZeroAddress();
         pool = pool_;
+        owner = owner_;
+    }
+
+    /// @notice Bind exactly one receiver after deploying the adapter to avoid circular deployment addresses.
+    function setReceiver(address receiver_) external {
+        if (msg.sender != owner) revert Unauthorized();
+        if (receiver != address(0)) revert ReceiverAlreadySet();
+        if (receiver_ == address(0) || receiver_.code.length == 0) revert ZeroAddress();
         receiver = receiver_;
     }
 
     /// @inheritdoc IFlashloanProviderAdapter
     function flashLoan(address receiver_, address asset, uint256 amount, bytes calldata data) external override {
-        if (msg.sender != receiver || receiver_ != receiver) revert Unauthorized();
+        if (receiver == address(0) || msg.sender != receiver || receiver_ != receiver) revert Unauthorized();
         if (loanActive || amount == 0 || asset == address(0)) revert InvalidLoanState();
 
         IAaveV3FlashloanToken token = IAaveV3FlashloanToken(asset);
