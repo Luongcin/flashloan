@@ -91,7 +91,7 @@ contract AaveV3ProviderAdapterTest {
     }
 
     function testRejectsPremiumAboveReceiverCap() external {
-        (AaveAdapterTestToken token,,AaveV3ProviderAdapter adapter,)=_setup(11);
+        (AaveAdapterTestToken token,, ,AaveAdapterTestReceiver receiver)=_setup(11);
         (bool ok,)=address(receiver).call(abi.encodeWithSelector(receiver.requestLoan.selector,address(token),100,bytes("")));
         require(!ok,"premium above cap accepted");
     }
