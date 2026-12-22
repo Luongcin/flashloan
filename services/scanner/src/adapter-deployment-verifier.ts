@@ -35,7 +35,7 @@ export interface AdapterDeploymentVerificationResult {
 const GETTER_BY_PROTOCOL: Record<FlashloanProtocol, AdapterBindingGetter> = {
   aave_v3: "pool", spark_lend: "pool", balancer_v2: "vault", balancer_v3: "vault",
   morpho_blue: "morpho", maker_dss_flash: "lender", erc3156_generic: "lender",
-  uniswap_v2_flash_swap: "factory",
+  uniswap_v2_flash_swap: "factory", operator_defined: "lender",
 };
 function selectorForGetter(getter: AdapterBindingGetter | "owner" | "receiver"): Hex {
   return functionSelector(`${getter}()`);
@@ -64,11 +64,14 @@ export async function verifyAdapterDeployment(
   const adapterCodePresent = adapterCode.length > 2;
   const providerCodePresent = providerCode.length > 2;
   const receiverCodePresent = receiverCode.length > 2;
-  const [ownerRaw, providerRaw, receiverRaw] = adapterCodePresent ? await Promise.all([
+  const bindingResults: Hex[] = adapterCodePresent ? await Promise.all([
     rpc.ethCall(request.adapterAddress, selectorForGetter("owner"), blockNumber),
     rpc.ethCall(request.adapterAddress, selectorForGetter(getter), blockNumber),
     rpc.ethCall(request.adapterAddress, selectorForGetter("receiver"), blockNumber),
-  ]) : ["0x", "0x", "0x"] as Hex[];
+  ]) : [];
+  const ownerRaw = bindingResults[0] ?? "0x";
+  const providerRaw = bindingResults[1] ?? "0x";
+  const receiverRaw = bindingResults[2] ?? "0x";
   const ownerMatches = wordAddress(ownerRaw) === request.ownerAddress.toLowerCase();
   const providerBindingMatches = wordAddress(providerRaw) === request.providerAddress.toLowerCase();
   const receiverBindingMatches = wordAddress(receiverRaw) === request.receiverAddress.toLowerCase();
