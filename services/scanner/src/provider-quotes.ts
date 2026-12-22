@@ -9,7 +9,7 @@ const SELECTOR = {
   balanceOf: "0x70a08231",
   balancerV2FlashFee: "0xd877845c",
   erc3156MaxFlashLoan: "0x613255ab",
-  erc3156FlashFee: "0xd9d98ce4",
+  erc3156FlashFee: "0xd9d98ce4",\n  makerDai: "0xf4b9fa75",\n  makerVat: "0x36569e77",\n  vatLive: "0x957aa58c",
   uniswapV2GetPair: "0xe6a43905",
   uniswapV2Token0: "0x0dfe1681",
   uniswapV2Token1: "0xd21220a7",
@@ -105,6 +105,26 @@ async function quoteAaveFamily(
 }
 
 /** Live quote/capacity read for a specific ERC-3156 lender, not a generic registry singleton. */
+async function quoteErc3156AtBlock(
+  lender: Address, chainId: number, asset: Address, amount: bigint,
+  rpc: ReadOnlyRpcClient, block: bigint, protocol: "erc3156_generic" | "maker_dss_flash",
+): Promise<LiveProviderQuote> {
+  const [maxResult, feeResult] = await Promise.all([
+    rpc.ethCall(lender, `${SELECTOR.erc3156MaxFlashLoan}${addressWord(asset)}` as Hex, block),
+    rpc.ethCall(lender, `${SELECTOR.erc3156FlashFee}${addressWord(asset)}${word(amount)}` as Hex, block),
+  ]);
+  const max = decodeUint(maxResult);
+  const fee = decodeUint(feeResult);
+  if (max < amount) throw new Error("Lender capacity is below requested amount");
+  return {
+    deploymentId: `${protocol}-${chainId}-${lender.toLowerCase()}`, chainId,
+    protocol, asset, amount, blockNumber: block,
+    liquidity: max, feeAmount: fee, feeModel: "erc3156_lender_quote",
+    liquidityHolder: lender, source: "pinned_block_eth_call", executionEligible: false,
+  };
+}
+
+/** Live quote for a concrete ERC-3156 lender, not a generic registry singleton. */
 export async function quoteErc3156Lender(
   lender: Address, chainId: number, asset: Address, amount: bigint, rpc: ReadOnlyRpcClient,
 ): Promise<LiveProviderQuote> {
@@ -112,18 +132,31 @@ export async function quoteErc3156Lender(
   const block = await rpc.getBlockNumber();
   if (await rpc.getChainId() !== chainId) throw new Error("RPC chain does not match ERC-3156 lender chain");
   if (await rpc.getCode(lender, block) === "0x") throw new Error("ERC-3156 lender has no bytecode");
-  const [maxResult, feeResult] = await Promise.all([
-    rpc.ethCall(lender, `${SELECTOR.erc3156MaxFlashLoan}${addressWord(asset)}` as Hex, block),
-    rpc.ethCall(lender, `${SELECTOR.erc3156FlashFee}${addressWord(asset)}${word(amount)}` as Hex, block),
+  return quoteErc3156AtBlock(lender, chainId, asset, amount, rpc, block, "erc3156_generic");
+}
+
+/** Maker DssFlash adds DAI-only and Vat-live checks on top of its ERC-3156 interface. */
+export async function quoteMakerDssFlash(
+  deployment: ProviderDeploymentRecord, asset: Address, amount: bigint, rpc: ReadOnlyRpcClient,
+): Promise<LiveProviderQuote> {
+  if (deployment.protocol !== "maker_dss_flash" || amount <= 0n || !ADDRESS_RE.test(asset)) {
+    throw new TypeError("Invalid Maker DssFlash quote request");
+  }
+  const block = await rpc.getBlockNumber();
+  if (await rpc.getChainId() !== deployment.chainId) throw new Error("RPC chain does not match Maker DssFlash deployment");
+  if (await rpc.getCode(deployment.address, block) === "0x") throw new Error("Maker DssFlash has no bytecode");
+  const [daiResult, vatResult] = await Promise.all([
+    rpc.ethCall(deployment.address, SELECTOR.makerDai, block),
+    rpc.ethCall(deployment.address, SELECTOR.makerVat, block),
   ]);
-  const max = decodeUint(maxResult);
-  const fee = decodeUint(feeResult);
-  return {
-    deploymentId: `erc3156-${chainId}-${lender.toLowerCase()}`, chainId,
-    protocol: "erc3156_generic", asset, amount, blockNumber: block,
-    liquidity: max, feeAmount: fee, feeModel: "erc3156_lender_quote",
-    liquidityHolder: lender, source: "pinned_block_eth_call", executionEligible: false,
-  };
+  const dai = decodeAddressWord(daiResult);
+  const vat = decodeAddressWord(vatResult);
+  if (asset.toLowerCase() !== dai.toLowerCase()) throw new Error("Maker DssFlash supports DAI only");
+  if (await rpc.getCode(vat, block) === "0x") throw new Error("Maker Vat has no bytecode");
+  const live = decodeUint(await rpc.ethCall(vat, SELECTOR.vatLive, block));
+  if (live !== 1n) throw new Error("Maker Vat is caged; DssFlash is unavailable");
+  const quote = await quoteErc3156AtBlock(deployment.address, deployment.chainId, asset, amount, rpc, block, "maker_dss_flash");
+  return { ...quote, providerLive: true };
 }
 
 /** Resolve a concrete Uniswap V2 pair from an official factory at a pinned block. */
@@ -150,7 +183,7 @@ export async function readLiveProviderQuote(
   if (!ADDRESS_RE.test(asset) || amount <= 0n) throw new TypeError("Invalid provider quote request");
   const block = await rpc.getBlockNumber();
   if (await rpc.getChainId() !== deployment.chainId) throw new Error("RPC chain does not match provider deployment");
-  if (deployment.protocol === "aave_v3" || deployment.protocol === "spark_lend") {
+  if (deployment.protocol === "maker_dss_flash") {\n    return quoteMakerDssFlash(deployment, asset, amount, rpc);\n  }\n  if (deployment.protocol === "aave_v3" || deployment.protocol === "spark_lend") {
     return quoteAaveFamily(deployment, asset, amount, rpc, block);
   }
   if (deployment.protocol === "morpho_blue" || deployment.protocol === "balancer_v2" || deployment.protocol === "balancer_v3") {
