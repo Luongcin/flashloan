@@ -37,17 +37,39 @@ export function priceCycleWithProvider(args: {
   if (q.executionEligible) reasons.push("UNEXPECTED_EXECUTION_ELIGIBILITY");
   if (reasons.length) return { status: "rejected", reasonCodes: [...new Set(reasons)] };
 
-  const quote = quoteArbitrage({
-    cycle: args.cycle,
-    amountIn: args.amountIn,
-    poolFees: args.poolFees,
-    // Exact provider fee is authoritative; bps is deliberately not inferred.
-    flashloanPremiumBps: 0,
-    flashloanFeeAmount: q.feeAmount!,
-    gasCostInStartToken: args.gasCostInStartToken,
-    slippageBps: args.slippageBps,
-    ...(args.otherCostsInStartToken === undefined ? {} : { otherCostsInStartToken: args.otherCostsInStartToken }),
-    ...(args.calculatedAt === undefined ? {} : { calculatedAt: args.calculatedAt }),
-  });
-  return { status: "priced", quote, providerQuote: q };
+  try {
+    const routePools = new Set(args.cycle.edges.map((edge) => edge.pool.toLowerCase()));
+    const configuredPools = new Set(args.poolFees.map((fee) => fee.pool.toLowerCase()));
+    if (configuredPools.size !== args.poolFees.length) {
+      return { status: "rejected", reasonCodes: ["DUPLICATE_POOL_FEE_CONFIGURATION"] };
+    }
+    for (const pool of routePools) {
+      if (!configuredPools.has(pool)) {
+        return { status: "rejected", reasonCodes: ["POOL_FEE_CONFIGURATION_MISSING"] };
+      }
+    }
+    for (const pool of configuredPools) {
+      if (!routePools.has(pool)) {
+        return { status: "rejected", reasonCodes: ["POOL_FEE_CONFIGURATION_NOT_IN_ROUTE"] };
+      }
+    }
+    const quote = quoteArbitrage({
+      cycle: args.cycle,
+      amountIn: args.amountIn,
+      poolFees: args.poolFees,
+      // Exact provider fee is authoritative; bps is deliberately not inferred.
+      flashloanPremiumBps: 0,
+      flashloanFeeAmount: q.feeAmount!,
+      gasCostInStartToken: args.gasCostInStartToken,
+      slippageBps: args.slippageBps,
+      ...(args.otherCostsInStartToken === undefined ? {} : { otherCostsInStartToken: args.otherCostsInStartToken }),
+      ...(args.calculatedAt === undefined ? {} : { calculatedAt: args.calculatedAt }),
+    });
+    return { status: "priced", quote, providerQuote: q };
+  } catch (error) {
+    return {
+      status: "rejected",
+      reasonCodes: [error instanceof Error ? "QUOTE_REJECTED:" + error.message : "QUOTE_REJECTED:UNKNOWN"],
+    };
+  }
 }
