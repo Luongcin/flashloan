@@ -14,7 +14,7 @@ The Control Center presents these eight protocol families as selectable candidat
 | Morpho Blue | `flashLoan` / `onMorphoFlashLoan` | Morpho-specific adapter exists | Zero fee; Morpho token balance bounds liquidity | Mock tests exist; live fork test and verified deployment required |
 | SparkLend | Pool `flashLoanSimple` / `executeOperation` | Spark-specific adapter added | Read Spark Pool premium, reserve flash-loan flag and liquidity | New adapter; fork tests and verified Pool per chain required |
 | Uniswap V2 Flash Swap | Pair `swap` / `uniswapV2Call` | Pair-specific same-token repayment adapter added | Exact 997/1000 invariant repayment; pair reserves | New adapter; only same-token repayment path implemented; pair/factory verification and fork tests required |
-| Maker DssFlash | DAI flash mint | Uses generic ERC-3156 adapter only where the deployed module conforms | Read lender fee quote and maximum capacity; Maker toll/debt ceiling still need source-specific reader | Not qualified; verify exact DssFlash deployment and interface behavior |
+| Maker DssFlash | DAI-only flash mint implementing ERC-3156 | Uses generic ERC-3156 adapter | Read `flashFee(DAI, amount)` and `maxFlashLoan(DAI)`; reviewed official source currently reports zero fee and a governance-set maximum | Not qualified; verify exact DssFlash deployment, DAI address, module live state and capacity |
 | ERC-3156 lenders | Lender `flashLoan` / borrower `onFlashLoan` | Generic ERC-3156 adapter added | Query `flashFee(token, amount)` and `maxFlashLoan(token)` | Each concrete lender must be separately registered, verified and fork-tested |
 
 ## Website behavior
