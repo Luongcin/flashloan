@@ -25,6 +25,7 @@ contract BalancerTestVault {
 contract BalancerTestReceiver is IFlashloanReceiverCallback {
  address public immutable adapter; uint256 public feeCap; bool public accept=true;
  constructor(address a) { adapter=a; }
+ function requestLoan(address asset,uint256 amount,bytes calldata data) external { IFlashloanProviderAdapter(adapter).flashLoan(address(this),asset,amount,data); }
  function setFeeCap(uint256 n) external { feeCap=n; }
  function setAccept(bool b) external { accept=b; }
  function onFlashloan(address initiator,address asset,uint256 amount,uint256 fee,bytes calldata) external returns(bool) {
@@ -42,7 +43,7 @@ contract BalancerV2ProviderAdapterTest {
  }
  function testCallbackAndRepayment() external {
   (BalancerTestToken t,BalancerTestVault v,BalancerV2ProviderAdapter a,BalancerTestReceiver r)=setup(4);
-  a.flashLoan(address(r),address(t),100,hex"abcd");
+  r.requestLoan(address(t),100,hex"abcd");
   require(t.balanceOf(address(v))==104,"vault repayment");
   require(t.balanceOf(address(a))==0,"adapter balance");
   require(t.allowance(address(a),address(v))==0,"vault allowance");
@@ -60,13 +61,13 @@ contract BalancerV2ProviderAdapterTest {
  }
  function testRejectsFeeAboveCap() external {
   (BalancerTestToken t,,BalancerV2ProviderAdapter a,)=setup(11);
-  (bool ok,)=address(a).call(abi.encodeWithSelector(a.flashLoan.selector,a.receiver(),address(t),100,bytes("")));
+  (bool ok,)=address(r).call(abi.encodeWithSelector(r.requestLoan.selector,address(t),100,bytes("")));
   require(!ok,"fee cap bypass");
  }
  function testRejectsFalseCallback() external {
   (BalancerTestToken t,,BalancerV2ProviderAdapter a,BalancerTestReceiver r)=setup(1);
   r.setAccept(false);
-  (bool ok,)=address(a).call(abi.encodeWithSelector(a.flashLoan.selector,address(r),address(t),100,bytes("")));
+  (bool ok,)=address(r).call(abi.encodeWithSelector(r.requestLoan.selector,address(t),100,bytes("")));
   require(!ok,"false callback");
  }
  function testRejectsUnexpectedMultiAssetCallback() external {
