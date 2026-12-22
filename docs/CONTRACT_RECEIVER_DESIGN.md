@@ -243,3 +243,35 @@ receiver rebinding, callback rejection, and callback spoofing.
 Mock tests do not establish compatibility with a live Balancer V3 Vault,
 token behavior, exact deployment configuration, or fork execution. The adapter
 is unaudited, experimental, and execution-disabled.
+
+
+## Uniswap V2 same-token flash-swap adapter (experimental)
+
+`contracts/src/adapters/UniswapV2FlashSwapAdapter.sol` adapts the Uniswap V2
+pair callback to the normalized receiver callback. It is not a lender-style
+`flashLoan` implementation: the adapter calls the configured pair's
+`swap(amount0Out, amount1Out, adapter, data)`, receives the pair's
+`uniswapV2Call(sender, amount0, amount1, data)`, and returns the borrowed
+asset plus the same-token repayment required by the pair invariant.
+
+The adapter requires an owner-configured receiver and an owner-configured
+asset/pair mapping. During pair configuration it verifies that the asset is
+one of the pair's tokens and that the configured factory's `getPair(token0,
+token1)` returns that exact pair. The callback authenticates the configured
+pair and `sender == address(this)`, checks the exact borrowed side and amount,
+and only then invokes the normalized callback.
+
+This initial implementation supports only one borrowed asset and repayment in
+that same asset using the canonical 0.30% V2 fee formula:
+`ceil(amount * 1000 / 997)`. It does not support repayment in the other pair
+token, noncanonical V2 forks with different fee parameters, fee-on-transfer or
+rebasing tokens, multiple pair hops, or arbitrary external calls. The pair
+must be explicitly verified and allowlisted by the operator.
+
+`contracts/test/UniswapV2FlashSwapAdapter.t.sol` uses a mock V2 pair that
+enforces the adjusted constant-product invariant. Tests cover successful
+same-token repayment, unauthorized requesters, unregistered assets, spoofed
+callbacks, receiver rejection, and immutable one-time configuration. These
+mock tests do not establish compatibility with a live factory/pair deployment,
+real token behavior, or fork execution. The adapter is experimental, unaudited,
+and execution-disabled.
