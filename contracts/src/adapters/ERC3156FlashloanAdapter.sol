@@ -42,16 +42,16 @@ contract ERC3156FlashloanAdapter is IFlashloanProviderAdapter, IERC3156Borrower 
     function flashLoan(address receiver, address asset, uint256 amount, bytes calldata data) external override {
         if (entered || msg.sender != receiver || receiver == address(0) || asset == address(0) || amount == 0) revert InvalidRequest();
         if (lender.maxFlashLoan(asset) < amount) revert InsufficientLenderLiquidity();
-        entered = true; activeReceiver = receiver; activeAsset = asset; activeAmount = amount; callbackSeen = false;
+        uint256 quotedFee = lender.flashFee(asset, amount);\n        entered = true; activeReceiver = receiver; activeAsset = asset; activeAmount = amount; activeFeeQuote = quotedFee; callbackSeen = false;
         uint256 beforeBalance = IERC20Flashloan(asset).balanceOf(address(this));
         bool ok = lender.flashLoan(this, asset, amount, abi.encode(receiver, data));
         if (!ok || !callbackSeen || IERC20Flashloan(asset).balanceOf(address(this)) < beforeBalance ||
             IERC20Flashloan(asset).allowance(address(this), address(lender)) != 0) revert RepaymentNotCompleted();
-        activeReceiver = address(0); activeAsset = address(0); activeAmount = 0; callbackSeen = false; entered = false;
+        activeReceiver = address(0); activeAsset = address(0); activeAmount = 0; activeFeeQuote = 0; callbackSeen = false; entered = false;
     }
 
     function onFlashLoan(address initiator, address token, uint256 amount, uint256 fee, bytes calldata data) external override returns (bytes32) {
-        if (!entered || callbackSeen || msg.sender != address(lender) || initiator != address(this) || token != activeAsset || amount != activeAmount) revert InvalidCallback();
+        if (!entered || callbackSeen || msg.sender != address(lender) || initiator != address(this) || token != activeAsset || amount != activeAmount || fee != activeFeeQuote) revert InvalidCallback();
         callbackSeen = true;
         (address receiver, bytes memory receiverData) = abi.decode(data, (address, bytes));
         if (receiver != activeReceiver) revert InvalidCallback();
