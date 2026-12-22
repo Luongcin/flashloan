@@ -78,7 +78,7 @@ export async function simulateV2FlashloanStrategy(
   const strategy = encodeV2StrategyData({
     asset: request.asset,
     currentTimestamp: block.timestamp,
-    deadline: request.steps.length ? block.timestamp + 60n : block.timestamp,
+    deadline: request.deadline ?? block.timestamp + 60n,
     steps: request.steps,
   });
   const transaction = encodeV2RequestFlashloanCall({
@@ -100,7 +100,7 @@ export async function simulateV2FlashloanStrategy(
     ...(request.now ? { now: request.now } : {}),
   });
 
-  if (simulation.status === "rejected") {
+  if (simulation.status === "simulated" && simulation.blockHash.toLowerCase() !== block.hash.toLowerCase()) {\n    return {\n      status: "rejected",\n      chainId: request.chainId,\n      blockNumber: request.blockNumber,\n      reasonCodes: ["SIMULATION_BLOCK_HASH_CHANGED"],\n      executionEnabled: false,\n    };\n  }\n\n  if (simulation.status === "rejected") {
     return {
       status: "rejected",
       chainId: request.chainId,
