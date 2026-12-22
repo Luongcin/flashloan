@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getProviderDeployment } from "../dist/services/scanner/src/provider-deployments.js";
 import { ReadOnlyRpcClient } from "../dist/services/scanner/src/rpc-client.js";
-import { readLiveProviderQuote, quoteErc3156Lender, resolveUniswapV2Pair } from "../dist/services/scanner/src/provider-quotes.js";
+import { readLiveProviderQuote, quoteErc3156Lender, resolveUniswapV2Pair, readUniswapV2PairSnapshot } from "../dist/services/scanner/src/provider-quotes.js";
 
 const ASSET = "0x00000000000000000000000000000000000000a1";
 const ATOKEN = "0x00000000000000000000000000000000000000b2";
@@ -170,4 +170,37 @@ test("rejects RPC chain mismatch and missing lender bytecode", async () => {
     if (req.method === "eth_getCode") return "0x";
     throw new Error("should not call lender");
   })), /no bytecode/);
+});
+
+
+test("Uniswap V2 pair snapshot reads reserves and actual balances at the pair lookup block", async () => {
+  const deployment = getProviderDeployment("uniswap-v2-factory-1");
+  assert.ok(deployment);
+  const tokenB = "0x00000000000000000000000000000000000000b3";
+  const rpc = makeRpc(1, req => {
+    if (req.method === "eth_blockNumber") return "0x700";
+    if (req.method === "eth_chainId") return "0x1";
+    if (req.method === "eth_getCode") return "0x60016000";
+    if (req.method === "eth_call") {
+      const { to, data, blockTag } = req.params[0];
+      if (to.toLowerCase() === deployment.address.toLowerCase()) {
+        assert.equal(data, "0xe6a43905" + addressWord(ASSET) + addressWord(tokenB));
+        return "0x" + addressWord(PAIR);
+      }
+      if (to.toLowerCase() === PAIR.toLowerCase() && data === "0x0dfe1681") return "0x" + addressWord(ASSET);
+      if (to.toLowerCase() === PAIR.toLowerCase() && data === "0xd21220a7") return "0x" + addressWord(tokenB);
+      if (to.toLowerCase() === PAIR.toLowerCase() && data === "0x0902f1ac") return "0x" + word(1000n) + word(2000n) + word(0n);
+      if (to.toLowerCase() === ASSET.toLowerCase() && data === "0x70a08231" + addressWord(PAIR)) return "0x" + word(999n);
+      if (to.toLowerCase() === tokenB.toLowerCase() && data === "0x70a08231" + addressWord(PAIR)) return "0x" + word(2001n);
+    }
+    throw new Error("unexpected request");
+  });
+  const snapshot = await readUniswapV2PairSnapshot(deployment, ASSET, tokenB, rpc);
+  assert.equal(snapshot.pair, PAIR);
+  assert.equal(snapshot.reserve0, 1000n);
+  assert.equal(snapshot.reserve1, 2000n);
+  assert.equal(snapshot.balance0, 999n);
+  assert.equal(snapshot.balance1, 2001n);
+  assert.equal(snapshot.sameTokenRepaymentForAmount(1000n), 1004n);
+  assert.equal(snapshot.executionEligible, false);
 });
