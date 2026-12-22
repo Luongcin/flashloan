@@ -60,6 +60,15 @@ contract V2ArbitrageReceiver is FlashloanReceiverBase {
         emit StrategyTokenPolicyUpdated(token, allowed);
     }
 
+    function _safeApprove(address token, address spender, uint256 value) private {
+        (bool ok, bytes memory result) = token.call(
+            abi.encodeWithSelector(IERC20Flashloan.approve.selector, spender, value)
+        );
+        if (!ok || (result.length != 0 && !abi.decode(result, (bool)))) {
+            revert TokenOperationFailed();
+        }
+    }
+
     function _executeStrategy(address asset, uint256 amount, uint256 premium, bytes calldata data)
         internal
         override
