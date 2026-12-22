@@ -193,3 +193,29 @@ The mock tests do not prove compatibility with a live SparkLend Pool, reserve
 configuration, token behavior, or chain-specific deployment. The adapter is
 unaudited, experimental, and execution-disabled. It supports only the simple
 single-asset flashloan path; no debt modes or multi-asset borrowing.
+
+
+## Maker/Sky DssFlash ERC-3156 provider adapter (experimental)
+
+`contracts/src/adapters/MakerDssFlashProviderAdapter.sol` bridges the Maker/Sky
+DssFlash `flashLoan(receiver, token, amount, data)` entry point to the normalized
+receiver. DssFlash follows ERC-3156: the lender calls
+`onFlashLoan(initiator, token, amount, fee, data)`, expects the exact
+`keccak256("ERC3156FlashBorrower.onFlashLoan")` return value, and pulls
+principal plus fee from the borrower after the callback. The adapter validates
+the lender caller, adapter initiator, active request, exact asset and amount,
+and one-shot callback; forwards the principal and fee to the normalized callback;
+pulls the exact repayment back; then grants the lender an exact allowance.
+
+The adapter is bound to one operator-supplied lender address and one receiver.
+It does not infer or hardcode a DssFlash address, discover the DAI/DssFlash
+deployment, or attest live bytecode. The operator must verify the official
+DssFlash deployment, ABI, token support, and live chain state before considering
+any fork test. Tests in `contracts/test/MakerDssFlashProviderAdapter.t.sol`
+use mocks and cover callback/repayment, unauthorized requesters, receiver
+rebinding, fee-cap rejection, normalized callback rejection, and a false lender
+result.
+
+These mock tests do not prove compatibility with a live DssFlash deployment,
+DAI token behavior, fee configuration, or any chain-specific deployment.
+The adapter is unaudited, experimental, single-asset, and execution-disabled.
