@@ -5,6 +5,8 @@ import { listProviderDeployments } from "./provider-deployments.js";
 import { readLiveProviderQuote, type LiveProviderQuote } from "./provider-quotes.js";
 import { filterProvidersBySelection, loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
 import { ReadOnlyRpcClient } from "./rpc-client.js";
+import { PoolRegistry } from "./pool-registry.js";
+import { collectLiveMarketSnapshot, type LiveMarketSnapshot } from "./market-snapshot.js";
 
 export interface ScannerConfiguration {
   configuredChains: number[];
@@ -142,4 +144,33 @@ export async function scanSelectedProviderQuotes(args: {
     selectedProtocolsWithoutDeployment,
     executionEnabled: false,
   };
+}
+
+
+/** Run a pinned read-only market scan over the operator's explicit pool registry. */
+export async function scanRegisteredMarket(args: {
+  chainId: number;
+  registry: PoolRegistry;
+  env: Readonly<Record<string, string | undefined>>;
+  concurrency?: number;
+  maxHops?: number;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}): Promise<LiveMarketSnapshot> {
+  const definition = CHAIN_REGISTRY.find((chain) => chain.chainId === args.chainId);
+  if (!definition) throw new Error(`Unsupported chain ID: ${args.chainId}`);
+  const url = resolveConfiguredRpc(args.chainId, args.env);
+  if (!url) throw new Error(`RPC is not configured for ${definition.name}`);
+  const rpc = new ReadOnlyRpcClient({
+    url,
+    ...(args.fetchImpl ? { fetchImpl: args.fetchImpl } : {}),
+  });
+  return collectLiveMarketSnapshot({
+    chainId: args.chainId,
+    registry: args.registry,
+    rpc,
+    ...(args.concurrency === undefined ? {} : { concurrency: args.concurrency }),
+    ...(args.maxHops === undefined ? {} : { maxHops: args.maxHops }),
+    ...(args.now === undefined ? {} : { now: args.now }),
+  });
 }
