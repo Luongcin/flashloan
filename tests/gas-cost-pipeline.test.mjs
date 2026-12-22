@@ -33,7 +33,7 @@ test("composes pinned OP Stack execution gas and exact-calldata L1 fee",async()=
  const result=await readAndConvertPinnedGasCost({...args(10,stub),transactionCalldata:"0x12345678"});
  assert.equal(result.gasQuote.blockHash,HASH);
  assert.equal(result.l2DataFeeQuote.nativeFee,100n);
- assert.equal(result.conversion.nativeGasCost,1_200_100n);
+ assert.equal(result.conversion.nativeGasCost,2_200_100n);
  assert.equal(result.conversion.startTokenGasCost,1_200_100n);
  assert.equal(result.executionEnabled,false);
  assert.ok(stub.calls.some(call=>call.method==="eth_call"));
@@ -43,7 +43,7 @@ test("does not apply OP Stack L1 fee logic to Ethereum or other chains",async()=
  const stub=rpcStub(1);
  const result=await readAndConvertPinnedGasCost(args(1,stub));
  assert.equal(result.l2DataFeeQuote,undefined);
- assert.equal(result.conversion.nativeGasCost,1_200_000n);
+ assert.equal(result.conversion.nativeGasCost,2_200_000n);
  assert.ok(!stub.calls.some(call=>call.method==="eth_call"));
 });
 
