@@ -3,6 +3,7 @@ import type { MarketEdge } from "./market-graph.js";
 import type { PoolFeeConfig } from "./profit-engine.js";
 import { readPinnedGasQuote, type GasOracleQuote } from "./gas-oracle.js";
 import { readOpStackL1DataFee, type L2DataFeeQuote } from "./l2-data-fee.js";
+import { readArbitrumGasComponents, type ArbitrumGasComponentsQuote } from "./arbitrum-gas.js";
 import { convertNativeGasCost, type GasCostConversion } from "./gas-cost-converter.js";
 import { ReadOnlyRpcClient } from "./rpc-client.js";
 
