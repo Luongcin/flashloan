@@ -1,0 +1,44 @@
+name: Read-only Aave V3 Ethereum Probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider_address:
+        description: "Aave V3 PoolAddressesProvider address (Ethereum)"
+        required: true
+        default: "0x2f39d218133AFaB8F2B819B1066c7E434Ad94E9e"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Verify live Aave deployment (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build scanner
+        run: npm run build
+
+      - name: Run read-only Ethereum probe
+        env:
+          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL }}
+          AAVE_V3_ETHEREUM_POOL_ADDRESSES_PROVIDER: ${{ inputs.provider_address }}
+        run: |
+          if [ -z "$ETHEREUM_RPC_URL" ]; then
+            echo "::error::Missing ETHEREUM_RPC_URL repository secret. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          node scripts/probe-aave-v3.mjs
