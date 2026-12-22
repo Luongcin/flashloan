@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/control-panel-foundation]
   pull_request:
     branches: [main]
 
