@@ -132,3 +132,12 @@ The conversion output can be passed to the existing provider opportunity pipelin
 The returned fee is denominated in the chain's native token base units and represents the OP Stack L1 data component only. It must be combined with execution gas from the pinned Gas Oracle, not substituted for it. The gas-cost converter accepts this fee only when chain ID, block number, and block hash match the execution gas quote exactly. The calldata passed to the oracle must be the exact transaction calldata being evaluated; a generic route estimate is not sufficient. This reader is read-only and always returns `executionEnabled: false`.
 
 This is not yet a complete L2 gas model for all supported networks. Arbitrum has a separate fee model and is not approximated using OP Stack logic. The current scanner does not automatically generate the final flashloan transaction calldata, so this reader is an explicit building block until strategy calldata construction is integrated.
+
+
+## Unified Pinned Gas-Cost Pipeline
+
+`readAndConvertPinnedGasCost` composes the EIP-1559 Gas Oracle, the OP Stack L1 data-fee reader where applicable, and native-to-start-token conversion. It requires an explicit chain and block, gas-used estimate, wrapped-native and start-token decimal metadata, and an explicit same-block V2 conversion route with a fee configuration for every pool. On OP Mainnet and Base, exact strategy transaction calldata is mandatory and is passed to the chain's GasPriceOracle `getL1Fee(bytes)`; the pipeline does not synthesize calldata. On other chains, it does not add an OP Stack fee. Arbitrum remains unsupported by this L1-fee adapter pending a dedicated Arbitrum fee model.
+
+The provider opportunity pipeline can now consume a `GasCostConversion` evidence object directly. It rejects evidence if chain, block number, block hash, or start token differs from the candidate cycle, and uses the converted integer amount as the gas cost in the profit engine. A caller may still supply a preconverted `gasCostInStartToken` for compatibility, but production callers should prefer the evidence-bearing conversion object. If neither is supplied, pricing is rejected. All paths remain read-only and return or preserve `executionEnabled: false`.
+
+The pipeline is a composition primitive, not yet a fully autonomous strategy evaluator: it still needs exact transaction calldata, a valid gas-used estimate, and an explicit route to convert native gas into the opportunity's start token. No unverified fee or token price is inferred.
