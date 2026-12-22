@@ -49,9 +49,9 @@ test("rejects risk-denied candidates and provider inconsistencies", () => {
   ]);
   assert.equal(result.ranked.length, 0);
   assert.equal(result.rejected.length, 3);
-  assert.ok(result.rejected[0].reasonCodes.includes("STALE_DATA"));
-  assert.ok(result.rejected[1].reasonCodes.includes("PROVIDER_FEE_MISMATCH"));
-  assert.ok(result.rejected[2].reasonCodes.includes("PROVIDER_BLOCK_MISMATCH"));
+  assert.ok(result.rejected.find(x => x.id === "risk-denied").reasonCodes.includes("STALE_DATA"));
+  assert.ok(result.rejected.find(x => x.id === "fee-mismatch").reasonCodes.includes("PROVIDER_FEE_MISMATCH"));
+  assert.ok(result.rejected.find(x => x.id === "wrong-block").reasonCodes.includes("PROVIDER_BLOCK_MISMATCH"));
 });
 
 test("does not compare different routes, amounts, or blocks as one winner", () => {
