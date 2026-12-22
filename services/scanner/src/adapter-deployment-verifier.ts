@@ -1,6 +1,7 @@
 import type { Address, ChainId, Hex } from "../../../packages/domain/src/index.js";
 import type { FlashloanProtocol } from "../../../packages/flashloan/src/provider-registry.js";
 import { ReadOnlyRpcClient } from "./rpc-client.js";
+import { functionSelector } from "./v2-strategy-encoder.js";
 
 export type AdapterBindingGetter = "pool" | "vault" | "morpho" | "lender" | "factory";
 export interface AdapterDeploymentVerificationRequest {
@@ -31,17 +32,14 @@ export interface AdapterDeploymentVerificationResult {
   reasons: readonly string[];
   executionEligible: false;
 }
-const SELECTORS: Record<AdapterBindingGetter | "owner" | "receiver", Hex> = {
-  pool: "0x16f0115b", vault: "0x7a0a7e5b", morpho: "0x6b3f4f3a",
-  lender: "0x0b6f2c3a", factory: "0xc45a0155", owner: "0x8da5cb5b", receiver: "0x6d4ce63c",
-};
-// Solidity public immutable getter selectors are derived from canonical signatures.
-// Keep this mapping explicit so a mismatch fails closed rather than guessing.
 const GETTER_BY_PROTOCOL: Record<FlashloanProtocol, AdapterBindingGetter> = {
   aave_v3: "pool", spark_lend: "pool", balancer_v2: "vault", balancer_v3: "vault",
   morpho_blue: "morpho", maker_dss_flash: "lender", erc3156_generic: "lender",
   uniswap_v2_flash_swap: "factory",
 };
+function selectorForGetter(getter: AdapterBindingGetter | "owner" | "receiver"): Hex {
+  return functionSelector(`${getter}()`);
+}
 function wordAddress(value: Hex): string | null {
   if (!/^0x[0-9a-fA-F]{64}$/.test(value)) return null;
   return "0x" + value.slice(-40).toLowerCase();
