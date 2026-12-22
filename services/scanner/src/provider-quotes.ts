@@ -94,7 +94,7 @@ async function quoteAaveFamily(
   return {
     deploymentId: deployment.id, chainId: deployment.chainId, protocol: deployment.protocol,
     asset, amount, blockNumber: block, liquidity,
-    feeAmount: amount * premiumBps / 10_000n, feeModel: "pool_premium_bps",
+    feeAmount: (amount * premiumBps + 5_000n) / 10_000n, feeModel: "pool_premium_bps",
     reserveActive: active, reservePaused: paused, flashLoanEnabled,
     resolvedPool: pool, liquidityHolder: aToken,
     source: "pinned_block_eth_call", executionEligible: false,
@@ -158,7 +158,7 @@ export async function readLiveProviderQuote(
       return {
         deploymentId: deployment.id, chainId: deployment.chainId, protocol: deployment.protocol,
         asset, amount, blockNumber: block, liquidity,
-        feeAmount: amount * feePercentage / 10n ** 18n, feeModel: "balancer_v2_1e18",
+        feeAmount: (amount * feePercentage + (10n ** 18n - 1n)) / (10n ** 18n), feeModel: "balancer_v2_1e18",
         liquidityHolder: deployment.address, source: "pinned_block_eth_call", executionEligible: false,
       };
     }
