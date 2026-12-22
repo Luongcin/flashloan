@@ -154,6 +154,7 @@ export async function readLiveProviderQuote(
     return quoteAaveFamily(deployment, asset, amount, rpc, block);
   }
   if (deployment.protocol === "morpho_blue" || deployment.protocol === "balancer_v2" || deployment.protocol === "balancer_v3") {
+    if (await rpc.getCode(deployment.address, block) === "0x") throw new Error("Provider contract has no bytecode at pinned block");
     const liquidity = await tokenBalance(rpc, asset, deployment.address, block);
     if (deployment.protocol === "balancer_v2") {
       const feeResult = await rpc.ethCall(deployment.address, SELECTOR.balancerV2FlashFee, block);
