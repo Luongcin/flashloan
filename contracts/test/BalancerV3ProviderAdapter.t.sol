@@ -25,6 +25,7 @@ contract BalancerV3TestVault {
     mapping(address => uint256) public debt;
     bool public unlocked;
     address private locker;
+    address private loanToken;
 
     function seed(address token, uint256 amount) external {
         BalancerV3TestToken(token).mint(address(this), amount);
@@ -39,6 +40,7 @@ contract BalancerV3TestVault {
         if (!ok) assembly { revert(add(returned, 32), mload(returned)) }
         unlocked = false;
         locker = address(0);
+        loanToken = address(0);
         return returned;
     }
 
@@ -47,6 +49,7 @@ contract BalancerV3TestVault {
         require(reserves[token] >= amount, "reserve");
         reserves[token] -= amount;
         debt[token] += amount;
+        loanToken = token;
         require(BalancerV3TestToken(token).transfer(to, amount), "send");
     }
 
