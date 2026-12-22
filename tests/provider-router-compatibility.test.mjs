@@ -40,6 +40,7 @@ test("rejects wrong adapter callback family, provider and untested status",()=>{
 test("records distinct real provider callback families rather than assuming one universal ABI",()=>{
  assert.equal(PROVIDER_CALLBACK_FAMILIES.aave_v3,"aave_execute_operation");
  assert.equal(PROVIDER_CALLBACK_FAMILIES.balancer_v2,"balancer_receive_flash_loan");
+ assert.equal(PROVIDER_CALLBACK_FAMILIES.balancer_v3,"balancer_v3_unlock_callback");
  assert.equal(PROVIDER_CALLBACK_FAMILIES.morpho_blue,"morpho_on_flash_loan");
  assert.equal(PROVIDER_CALLBACK_FAMILIES.erc3156_generic,"erc3156_on_flash_loan");
  assert.equal(PROVIDER_CALLBACK_FAMILIES.uniswap_v2_flash_swap,"uniswap_v2_call");
