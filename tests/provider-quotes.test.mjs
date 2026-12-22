@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getProviderDeployment } from "../dist/services/scanner/src/provider-deployments.js";
 import { ReadOnlyRpcClient } from "../dist/services/scanner/src/rpc-client.js";
-import { readLiveProviderQuote, quoteErc3156Lender, resolveUniswapV2Pair, readUniswapV2PairSnapshot } from "../dist/services/scanner/src/provider-quotes.js";
+import { readLiveProviderQuote, quoteErc3156Lender, quoteMakerDssFlash, resolveUniswapV2Pair, readUniswapV2PairSnapshot } from "../dist/services/scanner/src/provider-quotes.js";
 
 const ASSET = "0x00000000000000000000000000000000000000a1";
 const ATOKEN = "0x00000000000000000000000000000000000000b2";
@@ -203,4 +203,56 @@ test("Uniswap V2 pair snapshot reads reserves and actual balances at the pair lo
   assert.equal(snapshot.balance1, 2001n);
   assert.equal(snapshot.sameTokenRepaymentForAmount(1000n), 1004n);
   assert.equal(snapshot.executionEligible, false);
+});
+
+
+test("Maker DssFlash verifies DAI-only asset, Vat live state, max capacity and zero fee", async () => {
+  const deployment = getProviderDeployment("maker-dss-flash-1");
+  assert.ok(deployment);
+  const DAI = "0x6b175474e89094c44da98b954eedeac495271d0f";
+  const VAT = "0x0000000000000000000000000000000000000f01";
+  const rpc = makeRpc(1, req => {
+    if (req.method === "eth_blockNumber") return "0x800";
+    if (req.method === "eth_chainId") return "0x1";
+    if (req.method === "eth_getCode") return "0x60016000";
+    if (req.method === "eth_call") {
+      const { to, data } = req.params[0];
+      if (to.toLowerCase() === deployment.address.toLowerCase() && data === "0xf4b9fa75") return "0x" + addressWord(DAI);
+      if (to.toLowerCase() === deployment.address.toLowerCase() && data === "0x36569e77") return "0x" + addressWord(VAT);
+      if (to.toLowerCase() === VAT.toLowerCase() && data === "0x957aa58c") return "0x" + word(1n);
+      if (to.toLowerCase() === deployment.address.toLowerCase() && data === "0x613255ab" + addressWord(DAI)) return "0x" + word(1_000_000n);
+      if (to.toLowerCase() === deployment.address.toLowerCase() && data === "0xd9d98ce4" + addressWord(DAI) + word(100n)) return "0x" + word(0n);
+    }
+    throw new Error("unexpected request");
+  });
+  const quote = await quoteMakerDssFlash(deployment, DAI, 100n, rpc);
+  assert.equal(quote.protocol, "maker_dss_flash");
+  assert.equal(quote.liquidity, 1_000_000n);
+  assert.equal(quote.feeAmount, 0n);
+  assert.equal(quote.providerLive, true);
+  assert.equal(quote.blockNumber, 0x800n);
+  assert.equal(quote.executionEligible, false);
+});
+
+test("Maker DssFlash rejects non-DAI assets and caged Vat", async () => {
+  const deployment = getProviderDeployment("maker-dss-flash-1");
+  assert.ok(deployment);
+  const DAI = "0x6b175474e89094c44da98b954eedeac495271d0f";
+  const VAT = "0x0000000000000000000000000000000000000f01";
+  const makeMakerRpc = live => makeRpc(1, req => {
+    if (req.method === "eth_blockNumber") return "0x801";
+    if (req.method === "eth_chainId") return "0x1";
+    if (req.method === "eth_getCode") return "0x6000";
+    if (req.method === "eth_call") {
+      const { to, data } = req.params[0];
+      if (to.toLowerCase() === deployment.address.toLowerCase() && data === "0xf4b9fa75") return "0x" + addressWord(DAI);
+      if (to.toLowerCase() === deployment.address.toLowerCase() && data === "0x36569e77") return "0x" + addressWord(VAT);
+      if (to.toLowerCase() === VAT.toLowerCase() && data === "0x957aa58c") return "0x" + word(live ? 1n : 0n);
+      if (to.toLowerCase() === deployment.address.toLowerCase() && data.startsWith("0x613255ab")) return "0x" + word(1000n);
+      if (to.toLowerCase() === deployment.address.toLowerCase() && data.startsWith("0xd9d98ce4")) return "0x" + word(0n);
+    }
+    throw new Error("unexpected request");
+  });
+  await assert.rejects(quoteMakerDssFlash(deployment, ASSET, 10n, makeMakerRpc(true)), /DAI only/);
+  await assert.rejects(quoteMakerDssFlash(deployment, DAI, 10n, makeMakerRpc(false)), /caged/);
 });
