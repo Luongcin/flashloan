@@ -302,3 +302,29 @@ rejection by the normalized receiver, callback rejection, spoofed callback, and
 a lender returning false. These are mock-only tests. They do not attest a live
 lender, token behavior, chain deployment, or fork execution. The adapter is
 experimental, unaudited, single-asset, single-receiver, and execution-disabled.
+
+
+## Unified provider adapter registry
+
+`services/scanner/src/provider-adapter-registry.ts` is the single source-code
+capability map for the eight provider families selectable in the Control Center.
+It maps each protocol to its concrete Solidity adapter path, test path, and real
+provider callback family. `listProviderAdapterBindings(chainId)` joins this
+capability map to the official per-chain provider deployment catalog, and
+`getProviderAdapterCandidates(chainId)` exposes the joined read-only view to
+the scanner.
+
+The registry deliberately distinguishes source implementation from deployed
+adapter evidence. Current adapters are recorded as `mock_tested_only`; their
+binding has `deploymentVerified: false` and `executionEligible: false`.
+The presence of a provider's official Pool, Vault, or lender address does not
+mean the adapter contract itself is deployed or configured. The generic
+ERC-3156 entry is not a global lender: an operator must register a concrete
+lender address with HTTPS provenance before it can be quoted or considered.
+
+This registry is a capability and planning layer, not a live on-chain adapter
+deployment registry. It does not infer adapter addresses, mark any provider
+production-ready, or authorize transactions. Live adapter deployment,
+bytecode/source verification, protocol fork tests, security review, and
+explicit operator configuration remain mandatory before the compatibility gate
+could accept a real adapter capability.
