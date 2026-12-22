@@ -70,3 +70,10 @@ adapters, tests, fork evidence, and review are complete.
 This contract is deliberately restricted to known V2-style `swapExactTokensForTokens` routers. It does not support arbitrary calls, V3 concentrated liquidity, fee-on-transfer/rebasing tokens, native-asset routes, or multi-asset flashloans. A route that uses the same router multiple times is permitted only if that router is individually allowlisted; token cycles inside one router path are rejected. The owner must separately allowlist every intermediate token.
 
 Foundry tests in `contracts/test/V2ArbitrageReceiver.t.sol` exercise a mocked two-router profitable path, exact repayment, allowance cleanup, router allowlist enforcement, deadline expiry, slippage failure, and open-route rejection. Passing mock tests do not prove compatibility with a real router or lender. Before any deployment, add fork tests against each exact router/provider deployment and token pair, inspect token behavior, audit the strategy payload, and complete independent security review. Execution remains disabled in the scanner.
+
+
+## Off-chain V2 StrategyData ABI encoder
+
+`services/scanner/src/v2-strategy-encoder.ts` now encodes the exact dynamic tuple expected by `abi.decode(data, (StrategyData))` in `V2ArbitrageReceiver`. It handles the nested dynamic array offsets for `SwapStep[]` and each `address[]` path. Before encoding, it enforces 2–4 steps, 2–5 unique tokens per path, positive per-step minimum output, connected step inputs, a closed route ending in the borrowed asset, and a deadline no more than 300 seconds ahead.
+
+The encoder returns only the `StrategyData` bytes intended for the `data` argument of `requestFlashloan`. It does not encode the outer function selector/call, does not infer router addresses from pool addresses, does not sign, and does not submit. Router/token allowlist checks still occur on-chain; off-chain validation is not a security boundary. The next integration must use verified chain-specific router mappings and an ABI implementation validated against Solidity decoding before passing the resulting full call to the pinned simulation engine.
