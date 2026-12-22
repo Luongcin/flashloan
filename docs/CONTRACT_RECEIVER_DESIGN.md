@@ -147,3 +147,25 @@ Deployment avoids a circular immutable-address dependency: deploy the adapter wi
 The receiver is bound once by the adapter owner after deployment. `contracts/test/BalancerV2ProviderAdapter.t.sol` contains five mock-based tests for callback/repayment, unauthorized callers, receiver rebinding, fee-cap rejection, false normalized callbacks, and unexpected multi-asset callbacks (six tests total).
 
 This adapter is **not** a Balancer V3 adapter. The Balancer V3 Vault uses a different interface and must have a separate implementation. Mock tests do not establish compatibility with a live Balancer V2 Vault, deployed Vault address, chain-specific configuration, or real token behavior. The adapter remains unaudited and execution-disabled.
+
+
+## Morpho Blue normalized provider adapter (experimental)
+
+`contracts/src/adapters/MorphoBlueProviderAdapter.sol` bridges Morpho Blue's
+`flashLoan(token, assets, data)` and `onMorphoFlashLoan(assets, data)` callback
+to the normalized receiver. It is deliberately single-asset and single-receiver:
+the adapter validates the Morpho caller, active request, exact amount, and one-shot
+callback; forwards the borrowed token to the receiver; invokes the normalized callback
+with a zero premium; pulls the principal back; and grants Morpho an exact temporary
+allowance for repayment.
+
+The receiver is bound once by the adapter owner after deployment. The tests in
+`contracts/test/MorphoBlueProviderAdapter.t.sol` use a local mock core and token
+to cover callback/repayment, unauthorized requesters, receiver rebinding, rejected
+receiver callbacks, spoofed callbacks, and zero-amount requests.
+
+Morpho Blue flashloans have no protocol fee, so this adapter reports premium zero.
+This does not mean the complete strategy is cost-free: gas and any strategy-specific
+costs remain outside this callback. Mock tests do not establish compatibility with a
+live Morpho Blue deployment, a chain-specific address, or real token behavior.
+The adapter is unaudited, experimental, and execution-disabled.
