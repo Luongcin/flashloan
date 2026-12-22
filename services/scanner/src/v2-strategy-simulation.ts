@@ -100,7 +100,17 @@ export async function simulateV2FlashloanStrategy(
     ...(request.now ? { now: request.now } : {}),
   });
 
-  if (simulation.status === "simulated" && simulation.blockHash.toLowerCase() !== block.hash.toLowerCase()) {\n    return {\n      status: "rejected",\n      chainId: request.chainId,\n      blockNumber: request.blockNumber,\n      reasonCodes: ["SIMULATION_BLOCK_HASH_CHANGED"],\n      executionEnabled: false,\n    };\n  }\n\n  if (simulation.status === "rejected") {
+  if (simulation.status === "simulated" && simulation.blockHash.toLowerCase() !== block.hash.toLowerCase()) {
+    return {
+      status: "rejected",
+      chainId: request.chainId,
+      blockNumber: request.blockNumber,
+      reasonCodes: ["SIMULATION_BLOCK_HASH_CHANGED"],
+      executionEnabled: false,
+    };
+  }
+
+  if (simulation.status === "rejected") {
     return {
       status: "rejected",
       chainId: request.chainId,
