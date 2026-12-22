@@ -123,3 +123,12 @@ This is a pinned historical-state RPC simulation, not a local fork. It does not 
 The helper calculates `gasUsed * maxFeePerGas` plus an optional L1 data fee already denominated in native wei. The caller must only supply the L1 fee after obtaining it from a chain-appropriate, independently verified L2 fee source; this helper does not discover or estimate L1 data fees. It does not assume native coin and wrapped native are interchangeable unless the operator explicitly configures the wrapped-native address. It rejects missing fees, non-contiguous routes, token/block mismatches, invalid decimals, and missing conversion routes. The result remains read-only and `executionEnabled: false`.
 
 The conversion output can be passed to the existing provider opportunity pipeline as `gasCostInStartToken`; the pipeline does not silently estimate or substitute gas costs. No opportunity is considered profitable merely because a native gas quote exists. Full automatic route selection and chain-specific L2 data-fee readers remain future integration work.
+
+
+## OP Stack L1 Data Fee Reader v1
+
+`readOpStackL1DataFee` reads the OP Stack GasPriceOracle predeploy's `getL1Fee(bytes)` method for a supplied transaction calldata payload. The first supported networks are OP Mainnet (chain ID 10) and Base (8453); other L2s, including Arbitrum, are explicitly rejected until their distinct fee models have a dedicated reader. The call is made at an explicit block, the oracle bytecode is checked at that block, and the block hash is re-read after the call. Malformed calldata, missing oracle code, malformed return data, chain mismatch, and block drift fail closed.
+
+The returned fee is denominated in the chain's native token base units and represents the OP Stack L1 data component only. It must be combined with execution gas from the pinned Gas Oracle, not substituted for it. The gas-cost converter accepts this fee only when chain ID, block number, and block hash match the execution gas quote exactly. The calldata passed to the oracle must be the exact transaction calldata being evaluated; a generic route estimate is not sufficient. This reader is read-only and always returns `executionEnabled: false`.
+
+This is not yet a complete L2 gas model for all supported networks. Arbitrum has a separate fee model and is not approximated using OP Stack logic. The current scanner does not automatically generate the final flashloan transaction calldata, so this reader is an explicit building block until strategy calldata construction is integrated.
