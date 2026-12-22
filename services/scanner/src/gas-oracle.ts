@@ -44,6 +44,8 @@ export async function readPinnedGasQuote(args: {
   now?: () => number;
 }): Promise<GasOracleQuote> {
   if (args.blockNumber < 0n) throw new RangeError("blockNumber must be non-negative");
+  const actualChain = await args.rpc.getChainId();
+  if (actualChain !== args.chainId) throw new Error("GAS_ORACLE_CHAIN_MISMATCH");
   const block = await args.rpc.getBlockByNumber(args.blockNumber);
   if (!block || block.number !== args.blockNumber) throw new Error("GAS_ORACLE_BLOCK_UNAVAILABLE");
 
@@ -52,6 +54,9 @@ export async function readPinnedGasQuote(args: {
   if (!history || !Array.isArray(history.baseFeePerGas) || history.baseFeePerGas.length !== 2 ||
       !Array.isArray(history.gasUsedRatio) || history.gasUsedRatio.length !== 1) {
     throw new Error("GAS_ORACLE_MALFORMED_FEE_HISTORY");
+  }
+  if (parseQuantity(history.oldestBlock, "oldest_block") !== args.blockNumber) {
+    throw new Error("GAS_ORACLE_BLOCK_MISMATCH");
   }
   const baseFeePerGas = parseQuantity(history.baseFeePerGas[0], "base_fee");
   const nextBaseFee = parseQuantity(history.baseFeePerGas[1], "next_base_fee");
