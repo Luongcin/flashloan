@@ -1,7 +1,10 @@
+import type { Address } from "../../../packages/domain/src/index.js";
 import { CHAIN_REGISTRY, resolveConfiguredRpc } from "../../../packages/chains/src/registry.js";
-import { ReadOnlyRpcClient } from "./rpc-client.js";
-import { filterProvidersBySelection, loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
 import type { FlashloanProtocol } from "../../../packages/flashloan/src/provider-registry.js";
+import { listProviderDeployments } from "./provider-deployments.js";
+import { readLiveProviderQuote, type LiveProviderQuote } from "./provider-quotes.js";
+import { filterProvidersBySelection, loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
+import { ReadOnlyRpcClient } from "./rpc-client.js";
 
 export interface ScannerConfiguration {
   configuredChains: number[];
@@ -60,11 +63,81 @@ export async function readProviderSelectionFromControlPlane(
   return loadProviderSelectionFromControlPlane({ baseUrl, token });
 }
 
-/** Read the saved website allow-list and apply it before provider capability resolution. */
+/** Apply the saved website allow-list before provider capability resolution. */
 export async function getSelectedProviderCandidates<T extends { protocol: FlashloanProtocol }>(
   providers: readonly T[],
   env: Readonly<Record<string, string | undefined>>,
 ): Promise<T[]> {
   const selection = await readProviderSelectionFromControlPlane(env);
   return filterProvidersBySelection(providers, selection);
+}
+
+export type ProviderScanItem =
+  | { deploymentId: string; protocol: FlashloanProtocol; status: "quoted"; quote: LiveProviderQuote }
+  | { deploymentId: string; protocol: FlashloanProtocol; status: "not_applicable"; reason: string }
+  | { deploymentId: string; protocol: FlashloanProtocol; status: "read_failed"; reason: string };
+
+export interface ProviderScanResult {
+  chainId: number;
+  selectedIds: readonly string[];
+  quotes: readonly ProviderScanItem[];
+  selectedProtocolsWithoutDeployment: readonly FlashloanProtocol[];
+  executionEnabled: false;
+}
+
+/**
+ * Executes a read-only, pinned-block quote sweep over the provider deployments
+ * selected in the website. It deliberately does not submit transactions or
+ * promote a quote into execution eligibility.
+ */
+export async function scanSelectedProviderQuotes(args: {
+  chainId: number;
+  asset: Address;
+  amount: bigint;
+  env: Readonly<Record<string, string | undefined>>;
+}): Promise<ProviderScanResult> {
+  if (args.amount <= 0n || !/^0x[0-9a-fA-F]{40}$/.test(args.asset)) throw new TypeError("Invalid scan asset or amount");
+  const chain = CHAIN_REGISTRY.find((item) => item.chainId === args.chainId);
+  if (!chain) throw new Error(`Unsupported chain ID: ${args.chainId}`);
+  const rpcUrl = resolveConfiguredRpc(args.chainId, args.env);
+  if (!rpcUrl) throw new Error(`RPC is not configured for ${chain.name}`);
+
+  const selection = await readProviderSelectionFromControlPlane(args.env);
+  const allOnChain = listProviderDeployments(args.chainId);
+  const selected = filterProvidersBySelection(allOnChain, selection);
+  const rpc = new ReadOnlyRpcClient({ url: rpcUrl });
+  const actualChain = await rpc.getChainId();
+  if (actualChain !== args.chainId) throw new Error(`RPC chain mismatch: expected ${args.chainId}, received ${actualChain}`);
+
+  const selectedProtocolsWithoutDeployment = selection.protocols.filter((protocol) =>
+    !allOnChain.some((deployment) => deployment.protocol === protocol)
+  );
+  const quotes = await Promise.all(selected.map(async (deployment): Promise<ProviderScanItem> => {
+    if (deployment.protocol === "uniswap_v2_flash_swap") {
+      return {
+        deploymentId: deployment.id,
+        protocol: deployment.protocol,
+        status: "not_applicable",
+        reason: "Uniswap V2 requires a token pair; resolve the pair from its factory before calculating same-token repayment.",
+      };
+    }
+    try {
+      const quote = await readLiveProviderQuote(deployment, args.asset, args.amount, rpc);
+      return { deploymentId: deployment.id, protocol: deployment.protocol, status: "quoted", quote };
+    } catch (error) {
+      return {
+        deploymentId: deployment.id,
+        protocol: deployment.protocol,
+        status: "read_failed",
+        reason: error instanceof Error ? error.message : "Unknown provider read failure",
+      };
+    }
+  }));
+  return {
+    chainId: args.chainId,
+    selectedIds: selection.selectedIds,
+    quotes,
+    selectedProtocolsWithoutDeployment,
+    executionEnabled: false,
+  };
 }
