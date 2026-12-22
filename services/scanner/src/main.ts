@@ -56,6 +56,7 @@ export async function probeChain(
 /** Load the website's saved allow-list through the token-protected local control-plane endpoint. */
 export async function readProviderSelectionFromControlPlane(
   env: Readonly<Record<string, string | undefined>>,
+  fetchImpl?: typeof fetch,
 ): Promise<ProviderSelection> {
   const baseUrl = env.FLASHLOAN_CONTROL_PLANE_URL;
   const token = env.SCANNER_CONTROL_TOKEN;
@@ -95,6 +96,7 @@ export async function scanSelectedProviderQuotes(args: {
   asset: Address;
   amount: bigint;
   env: Readonly<Record<string, string | undefined>>;
+  fetchImpl?: typeof fetch;
 }): Promise<ProviderScanResult> {
   if (args.amount <= 0n || !/^0x[0-9a-fA-F]{40}$/.test(args.asset)) throw new TypeError("Invalid scan asset or amount");
   const chain = CHAIN_REGISTRY.find((item) => item.chainId === args.chainId);
