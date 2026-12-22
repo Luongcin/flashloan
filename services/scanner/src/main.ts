@@ -2,6 +2,7 @@ import type { Address, Hex } from "../../../packages/domain/src/index.js";
 import { CHAIN_REGISTRY, resolveConfiguredRpc } from "../../../packages/chains/src/registry.js";
 import type { FlashloanProtocol } from "../../../packages/flashloan/src/provider-registry.js";
 import { listProviderDeployments } from "./provider-deployments.js";
+import { listProviderAdapterBindings, type ProviderAdapterBinding } from "./provider-adapter-registry.js";
 import { readLiveProviderQuote, type LiveProviderQuote } from "./provider-quotes.js";
 import { filterProvidersBySelection, loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
 import { ReadOnlyRpcClient } from "./rpc-client.js";
@@ -80,6 +81,13 @@ export type ProviderScanItem =
   | { deploymentId: string; protocol: FlashloanProtocol; status: "quoted"; quote: LiveProviderQuote }
   | { deploymentId: string; protocol: FlashloanProtocol; status: "not_applicable"; reason: string }
   | { deploymentId: string; protocol: FlashloanProtocol; status: "read_failed"; reason: string };
+
+/** Return chain-specific provider-to-adapter capability bindings for the Control Center. */
+export function getProviderAdapterCandidates(chainId: number): readonly ProviderAdapterBinding[] {
+  const chain = CHAIN_REGISTRY.find((item) => item.chainId === chainId);
+  if (!chain) throw new Error(`Unsupported chain ID: ${chainId}`);
+  return listProviderAdapterBindings(chainId);
+}
 
 export interface ProviderScanResult {
   chainId: number;
