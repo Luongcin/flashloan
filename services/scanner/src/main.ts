@@ -7,6 +7,7 @@ import { filterProvidersBySelection, loadProviderSelectionFromControlPlane, type
 import { ReadOnlyRpcClient } from "./rpc-client.js";
 import { PoolRegistry } from "./pool-registry.js";
 import { collectLiveMarketSnapshot, type LiveMarketSnapshot } from "./market-snapshot.js";
+import { discoverV2FactoryPairs, type FactoryDiscoveryConfig, type FactoryDiscoveryResult } from "./factory-discovery.js";
 
 export interface ScannerConfiguration {
   configuredChains: number[];
@@ -173,4 +174,45 @@ export async function scanRegisteredMarket(args: {
     ...(args.maxHops === undefined ? {} : { maxHops: args.maxHops }),
     ...(args.now === undefined ? {} : { now: args.now }),
   });
+}
+
+
+export interface FactoryMarketScanResult {
+  discovery: FactoryDiscoveryResult;
+  market: LiveMarketSnapshot;
+  executionEnabled: false;
+}
+
+/**
+ * End-to-end read-only flow: discover and verify factory pairs, register them
+ * in memory, then read all resulting V2 pools and discover market cycles at a
+ * single pinned market block. Nothing is persisted or executed.
+ */
+export async function scanFactoryAndMarket(args: {
+  config: FactoryDiscoveryConfig;
+  env: Readonly<Record<string, string | undefined>>;
+  concurrency?: number;
+  maxHops?: number;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}): Promise<FactoryMarketScanResult> {
+  const definition = CHAIN_REGISTRY.find((chain) => chain.chainId === args.config.chainId);
+  if (!definition) throw new Error(`Unsupported chain ID: ${args.config.chainId}`);
+  const url = resolveConfiguredRpc(args.config.chainId, args.env);
+  if (!url) throw new Error(`RPC is not configured for ${definition.name}`);
+  const rpc = new ReadOnlyRpcClient({
+    url,
+    ...(args.fetchImpl ? { fetchImpl: args.fetchImpl } : {}),
+  });
+  const registry = new PoolRegistry();
+  const discovery = await discoverV2FactoryPairs({ config: args.config, rpc, registry });
+  const market = await collectLiveMarketSnapshot({
+    chainId: args.config.chainId,
+    registry,
+    rpc,
+    ...(args.concurrency === undefined ? {} : { concurrency: args.concurrency }),
+    ...(args.maxHops === undefined ? {} : { maxHops: args.maxHops }),
+    ...(args.now === undefined ? {} : { now: args.now }),
+  });
+  return { discovery, market, executionEnabled: false };
 }
