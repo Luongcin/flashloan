@@ -21,7 +21,10 @@ Reviewed: 2026-12-22. Registry records below are addresses published by the offi
 
 - `verifyProviderDeploymentCode(...)` checks the configured RPC chain ID and reads bytecode at the published address at a pinned block.
 - Result `code_present` means only that non-empty code exists at that address. It does not verify source equivalence, proxy implementation, ABI behavior, or protocol identity.
-- `readCustodyLiquidity(...)` reads ERC-20 `balanceOf(provider)` at a pinned block for Morpho Blue and Balancer V2/V3. It deliberately does not apply this shortcut to Aave or Spark because their reserve liquidity is represented through reserve/aToken accounting.\n- `readLiveProviderQuote(...)` resolves Aave/Spark's current Pool from the address provider, reads live flash-loan premium and reserve configuration, resolves the aToken, then reads underlying liquidity at the same pinned block. It reads Balancer V2's live `getFlashLoanFeePercentage()` and Morpho/Balancer V3 custody balances.\n- `quoteErc3156Lender(...)` reads a concrete lender's `maxFlashLoan` and `flashFee`; it cannot run until an exact lender address is registered/provided.\n- `resolveUniswapV2Pair(...)` resolves a pair from the official factory and checks pair bytecode. `readUniswapV2PairSnapshot(...)` then reads token ordering, stored reserves and actual ERC-20 balances at the same pinned block, and exposes the canonical same-token repayment calculation. Fork simulation and transaction-specific reserve checks remain separate gates.
+- `readCustodyLiquidity(...)` reads ERC-20 `balanceOf(provider)` at a pinned block for Morpho Blue and Balancer V2/V3. It deliberately does not apply this shortcut to Aave or Spark because their reserve liquidity is represented through reserve/aToken accounting.
+- `readLiveProviderQuote(...)` resolves Aave/Spark's current Pool from the address provider, reads live flash-loan premium and reserve configuration, resolves the aToken, then reads underlying liquidity at the same pinned block. It reads Balancer V2's live `getFlashLoanFeePercentage()` and Morpho/Balancer V3 custody balances.
+- `quoteErc3156Lender(...)` reads a concrete lender's `maxFlashLoan` and `flashFee`; it cannot run until an exact lender address is registered/provided.
+- `resolveUniswapV2Pair(...)` resolves a pair from the official factory and checks pair bytecode. `readUniswapV2PairSnapshot(...)` then reads token ordering, stored reserves and actual ERC-20 balances at the same pinned block, and exposes the canonical same-token repayment calculation. Fork simulation and transaction-specific reserve checks remain separate gates.
 - Every result remains `executionEligible: false`.
 
 ## Important adapter/deployment distinctions
@@ -39,7 +42,10 @@ Reviewed: 2026-12-22. Registry records below are addresses published by the offi
 - Aave PoolAddressesProvider behavior: https://aave.com/docs/aave-v3/smart-contracts/pool-addresses-provider
 - Balancer V2/V3 deployments: https://github.com/balancer/balancer-deployments
 - Morpho Blue addresses: https://docs.morpho.org/developers/contracts/addresses/
-- SparkLend address registry: https://github.com/sparkdotfi/spark-address-registry/blob/master/src/SparkLend.sol\n- SparkLend supported networks: https://docs.spark.finance/products/sparklend\n- Maker/Sky mainnet deployment registry: https://github.com/sky-ecosystem/spells-mainnet/blob/master/src/test/addresses_mainnet.sol\n- Maker DssFlash ERC-3156 source: https://github.com/sky-ecosystem/dss-flash/blob/master/src/flash.sol
+- SparkLend address registry: https://github.com/sparkdotfi/spark-address-registry/blob/master/src/SparkLend.sol
+- SparkLend supported networks: https://docs.spark.finance/products/sparklend
+- Maker/Sky mainnet deployment registry: https://github.com/sky-ecosystem/spells-mainnet/blob/master/src/test/addresses_mainnet.sol
+- Maker DssFlash ERC-3156 source: https://github.com/sky-ecosystem/dss-flash/blob/master/src/flash.sol
 - Uniswap V2 factories: https://developers.uniswap.org/docs/protocols/v2/deployments
 
 ## Next qualification gates
