@@ -33,7 +33,7 @@ test("supports wrapped-native identity only with verified 18 decimals",()=>{
 test("rejects missing fees, block mismatch, wrong output and unsupported L2 fee assumptions",()=>{
  assert.throws(()=>convertNativeGasCost({...common,poolFees:[]}),/GAS_CONVERSION_POOL_FEE_MISSING/);
  assert.throws(()=>convertNativeGasCost({...common,conversionRoute:[{...edge,blockNumber:99n}]}),/GAS_CONVERSION_BLOCK_MISMATCH/);
- assert.throws(()=>convertNativeGasCost({...common,startToken:wrapped}),/GAS_CONVERSION_ROUTE_WRONG_OUTPUT_TOKEN/);
+ assert.throws(()=>convertNativeGasCost({...common,startToken:wrapped,startTokenDecimals:18}),/GAS_CONVERSION_ROUTE_WRONG_OUTPUT_TOKEN/);
  assert.throws(()=>convertNativeGasCost({...common,l1DataFeeNative:-1n}),/L1 data fee/);
 });
 
