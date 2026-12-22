@@ -76,3 +76,12 @@ No mainnet transaction is submitted by these scanner modules. Execution remains 
 4. Run `npm run scan:providers -- 1 <TOKEN_ADDRESS> <AMOUNT_IN_BASE_UNITS>`.
 
 The CLI prints block-pinned provider quotes and read failures. The amount must be in the token's smallest unit. It never submits a transaction. Do not paste RPC URLs containing credentials into logs or source control. A scan is not a profitability verdict: DEX route prices, gas, slippage, transfer restrictions, reorg handling and atomic fork simulation must still be evaluated.
+
+
+## Provider opportunity optimizer
+
+The provider opportunity optimizer ranks only candidates that have already passed the provider-aware risk gate. Comparisons are isolated by exact chain, start asset, input amount, route, block number, and block hash; candidates from different market snapshots or different routes are never presented as direct alternatives.
+
+Within each comparable group, the order is highest net profit first, then lower exact flashloan fee, lower gas cost, and stable candidate ID. Candidates with failed risk, mismatched provider identity, asset, amount, fee, capacity, or block evidence are rejected with reason codes. Non-positive net profit is excluded.
+
+This stage is a deterministic research ranking only. It does not discover live market routes by itself, authorize a transaction, run a fork simulation, or enable execution. A provider candidate must still be produced by the live scanner, priced against a same-block market cycle, assessed by the risk gate, and separately simulated. Execution remains disabled.
