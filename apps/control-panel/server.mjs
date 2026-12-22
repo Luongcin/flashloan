@@ -11,7 +11,7 @@ const dataFile = resolve(root, "../../data/control-panel.enc.json");
 const host = process.env.CONTROL_PANEL_HOST || "127.0.0.1";
 const port = Number(process.env.CONTROL_PANEL_PORT || 4173);\nconst secureCookie = process.env.NODE_ENV === "production" ? "; Secure" : "";
 const password = process.env.CONTROL_PANEL_PASSWORD || "";
-const encryptionKey = process.env.CONTROL_PANEL_ENCRYPTION_KEY || "";
+const encryptionKey = process.env.CONTROL_PANEL_ENCRYPTION_KEY || "";\nconst scannerControlToken = process.env.SCANNER_CONTROL_TOKEN || "";
 const sessions = new Map();\nconst loginAttempts = new Map();
 const chains = { ethereum: 1, arbitrum: 42161, base: 8453, bnb: 56, polygon: 137, optimism: 10, avalanche: 43114 };
 const providerIds = ["aave_v3", "balancer_v2", "balancer_v3", "morpho_blue", "spark_lend", "uniswap_v2_flash_swap", "maker_dss_flash", "erc3156_generic"];
@@ -87,6 +87,15 @@ const server = http.createServer(async (req,res)=>{
       const token=(req.headers.cookie||"").match(/(?:^|; )fl_session=([^;]+)/)?.[1];
       if(token) sessions.delete(token);
       return send(res,200,{ok:true},{ "set-cookie":"fl_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureCookie}" });
+    }
+    if (req.method === "GET" && url.pathname === "/internal/providers/selection") {
+      if (scannerControlToken.length < 32) return send(res,503,{error:"Scanner control token is not configured."});
+      const authorization = req.headers.authorization || "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!secureEqual(supplied, scannerControlToken)) return send(res,401,{error:"Unauthorized scanner service."});
+      const config = await loadConfig();
+      const selection = config.providerSelection || defaultProviderSelection;
+      return send(res,200,{mode:selection.mode,selectedIds:selection.selectedIds});
     }
     const expiry=session(req);
     if (!expiry || expiry < Date.now()) return send(res,401,{error:"Phiên đăng nhập hết hạn."});
