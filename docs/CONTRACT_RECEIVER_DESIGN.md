@@ -61,3 +61,12 @@ The normalized adapter interface is internal; real providers do not necessarily 
 this ABI. Each provider needs a wrapper that validates its native callback semantics.
 The base is abstract and deliberately does not implement swaps. G5 cannot pass until
 adapters, tests, fork evidence, and review are complete.
+
+
+## V2 arbitrage receiver strategy scaffold
+
+`contracts/src/V2ArbitrageReceiver.sol` now supplies one concrete implementation of the abstract strategy hook. It accepts a bounded sequence of 2–4 exact-input V2 router swaps, with 2–5 unique tokens per hop, a maximum 5-minute deadline, per-router and per-token owner allowlists, and an explicit minimum output for every hop. The route must start with the borrowed asset and finish in that same asset. Each router approval is set to the exact input and reset to zero after the swap; output is verified from the receiver's actual token balance delta as well as the router return values. The receiver finally requires enough borrowed-asset balance for principal plus premium.
+
+This contract is deliberately restricted to known V2-style `swapExactTokensForTokens` routers. It does not support arbitrary calls, V3 concentrated liquidity, fee-on-transfer/rebasing tokens, native-asset routes, or multi-asset flashloans. A route that uses the same router multiple times is permitted only if that router is individually allowlisted; token cycles inside one router path are rejected. The owner must separately allowlist every intermediate token.
+
+Foundry tests in `contracts/test/V2ArbitrageReceiver.t.sol` exercise a mocked two-router profitable path, exact repayment, allowance cleanup, router allowlist enforcement, deadline expiry, slippage failure, and open-route rejection. Passing mock tests do not prove compatibility with a real router or lender. Before any deployment, add fork tests against each exact router/provider deployment and token pair, inspect token behavior, audit the strategy payload, and complete independent security review. Execution remains disabled in the scanner.
