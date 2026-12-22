@@ -20,9 +20,10 @@ function encodeGetL1Fee(calldata: Hex): Hex {
   if (!/^0x(?:[0-9a-fA-F]{2})*$/.test(calldata)) throw new TypeError("L2 fee calldata must be even-length hex bytes");
   const bytes = (calldata.length - 2) / 2;
   if (bytes === 0 || bytes > 131_072) throw new RangeError("L2 fee calldata length is outside supported bounds");
+  const offset = (32n).toString(16).padStart(64, "0");
   const length = BigInt(bytes).toString(16).padStart(64, "0");
   const payload = calldata.slice(2).toLowerCase().padEnd(Math.ceil(bytes / 32) * 64, "0");
-  return (SELECTOR_GET_L1_FEE + "0".repeat(63) + "20" + length + payload) as Hex;
+  return (SELECTOR_GET_L1_FEE + offset + length + payload) as Hex;
 }
 
 /**
