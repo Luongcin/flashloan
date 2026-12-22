@@ -24,21 +24,37 @@ test("converts native gas into start-token units using explicit same-block V2 ro
  assert.equal(result.executionEnabled,false);
 });
 
+test("adds only a same-chain, same-block OP Stack L1 data fee quote",()=>{
+ const result=convertNativeGasCost({...common,l2DataFeeQuote:{chainId:1,blockNumber:100n,blockHash:hash,
+   nativeFee:500n,source:"op-stack-gas-price-oracle-getL1Fee",oracle:"0x420000000000000000000000000000000000000F",
+   calldataBytes:100,executionEnabled:false}});
+ assert.equal(result.nativeGasCost,2_200_500n);
+});
+
+test("rejects L2 fee evidence with mismatched chain, block, hash or execution state",()=>{
+ const evidence={chainId:10,blockNumber:100n,blockHash:hash,nativeFee:500n,
+   source:"op-stack-gas-price-oracle-getL1Fee",oracle:"0x420000000000000000000000000000000000000F",
+   calldataBytes:100,executionEnabled:false};
+ assert.throws(()=>convertNativeGasCost({...common,l2DataFeeQuote:evidence}),/L2_DATA_FEE_PROVENANCE_MISMATCH/);
+ assert.throws(()=>convertNativeGasCost({...common,l2DataFeeQuote:{...evidence,chainId:1,blockNumber:99n}}),/L2_DATA_FEE_PROVENANCE_MISMATCH/);
+ assert.throws(()=>convertNativeGasCost({...common,l2DataFeeQuote:{...evidence,chainId:1,blockHash:"0x"+"b".repeat(64)}}),/L2_DATA_FEE_PROVENANCE_MISMATCH/);
+ assert.throws(()=>convertNativeGasCost({...common,l2DataFeeQuote:{...evidence,chainId:1,executionEnabled:true}}),/L2_DATA_FEE_PROVENANCE_MISMATCH/);
+});
+
 test("supports wrapped-native identity only with verified 18 decimals",()=>{
  const result=convertNativeGasCost({...common,startToken:wrapped,startTokenDecimals:18,conversionRoute:[],poolFees:[]});
  assert.equal(result.startTokenGasCost,2_200_000n);
  assert.equal(result.source,"wrapped-native-identity");
 });
 
-test("rejects missing fees, block mismatch, wrong output and unsupported L2 fee assumptions",()=>{
+test("rejects missing fees, block mismatch, wrong output and invalid route fee evidence",()=>{
  assert.throws(()=>convertNativeGasCost({...common,poolFees:[]}),/GAS_CONVERSION_POOL_FEE_MISSING/);
  assert.throws(()=>convertNativeGasCost({...common,conversionRoute:[{...edge,blockNumber:99n}]}),/GAS_CONVERSION_BLOCK_MISMATCH/);
  assert.throws(()=>convertNativeGasCost({...common,startToken:"0x0000000000000000000000000000000000000044",startTokenDecimals:18}),/GAS_CONVERSION_ROUTE_WRONG_OUTPUT_TOKEN/);
- assert.throws(()=>convertNativeGasCost({...common,l1DataFeeNative:-1n}),/L1 data fee/);
+ assert.throws(()=>convertNativeGasCost({...common,conversionRoute:[{...edge,tokenInDecimals:6}]}),/WRAPPED_NATIVE_ROUTE_DECIMALS_MISMATCH/);
 });
 
 test("rejects unverified decimals and malformed conversion routes",()=>{
  assert.throws(()=>convertNativeGasCost({...common,wrappedNativeDecimals:9}),/WRAPPED_NATIVE_MUST_HAVE_18_DECIMALS/);
  assert.throws(()=>convertNativeGasCost({...common,conversionRoute:[]}),/GAS_CONVERSION_ROUTE_REQUIRED/);
- assert.throws(()=>convertNativeGasCost({...common,conversionRoute:[{...edge,tokenInDecimals:6}]}),/WRAPPED_NATIVE_ROUTE_DECIMALS_MISMATCH/);
 });
