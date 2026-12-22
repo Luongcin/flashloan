@@ -100,12 +100,13 @@ export async function discoverV2FactoryPairs(args: {
     logs.push(...batch);
     if (logs.length > maxPairs * 4) throw new RangeError("Factory emitted too many events; narrow the scan range");
   }
-  logs.sort((a, b) => BigInt(a.blockNumber) < BigInt(b.blockNumber) ? -1 : BigInt(a.blockNumber) > BigInt(b.blockNumber) ? 1 : a.transactionHash.localeCompare(b.transactionHash));
+  const validLogs = logs.filter(log => Array.isArray(log.topics) && log.topics.length === 3 && log.topics[0]?.toLowerCase() === PAIR_CREATED_TOPIC.toLowerCase() && /^0x(?:[0-9a-fA-F]{2})+$/.test(log.data) && log.data.length >= 130 && /^0x[0-9a-fA-F]+$/.test(log.blockNumber) && HASH_RE.test(log.transactionHash));
+  validLogs.sort((a, b) => BigInt(a.blockNumber) < BigInt(b.blockNumber) ? -1 : BigInt(a.blockNumber) > BigInt(b.blockNumber) ? 1 : a.transactionHash.localeCompare(b.transactionHash));
 
   const discovered: DiscoveredPair[] = [];
   const skipped: Array<{ address: Address; reason: string }> = [];
   const seen = new Set<string>();
-  for (const log of logs) {
+  for (const log of validLogs) {
     if (!Array.isArray(log.topics) || log.topics.length !== 3 || log.topics[0]?.toLowerCase() !== PAIR_CREATED_TOPIC.toLowerCase()) continue;
     if (!/^0x(?:[0-9a-fA-F]{2})+$/.test(log.data) || log.data.length < 130 || !/^0x[0-9a-fA-F]+$/.test(log.blockNumber) || !HASH_RE.test(log.transactionHash)) continue;
     let token0: Address, token1: Address, pair: Address;
