@@ -15,7 +15,7 @@ function rpcStub(chainId) {
    case "eth_getBlockByNumber": result={number:"0x64",hash:HASH,timestamp:"0x67500000"}; break;
    case "eth_feeHistory": result={oldestBlock:"0x64",baseFeePerGas:["0xa","0xa"],gasUsedRatio:[0.5],reward:[["0x2"]]}; break;
    case "eth_getCode": result="0x60016000"; break;
-   case "eth_call": result="0x"+"0".repeat(63)+"64"; break;
+   case "eth_call": result="0x"+"0".repeat(62)+"64"; break;
    default: throw new Error("Unexpected method "+req.method);
   }
   return new Response(JSON.stringify({jsonrpc:"2.0",id:req.id,result}),{status:200,headers:{"content-type":"application/json"}});
