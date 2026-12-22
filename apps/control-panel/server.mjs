@@ -14,6 +14,8 @@ const password = process.env.CONTROL_PANEL_PASSWORD || "";
 const encryptionKey = process.env.CONTROL_PANEL_ENCRYPTION_KEY || "";
 const sessions = new Map();\nconst loginAttempts = new Map();
 const chains = { ethereum: 1, arbitrum: 42161, base: 8453, bnb: 56, polygon: 137, optimism: 10, avalanche: 43114 };
+const providerIds = ["aave_v3", "balancer_v2", "balancer_v3", "morpho_blue", "spark_lend", "uniswap_v2_flash_swap", "maker_dss_flash", "erc3156_generic"];
+const defaultProviderSelection = { mode: "auto", selectedIds: [...providerIds] };
 const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml" };
 
 if (password.length < 16) throw new Error("CONTROL_PANEL_PASSWORD must contain at least 16 characters.");
@@ -35,7 +37,7 @@ function decrypt(raw) {
 }
 async function loadConfig() {
   try { return decrypt(await readFile(dataFile, "utf8")); }
-  catch (error) { if (error.code === "ENOENT") return { rpc: {} }; throw error; }
+  catch (error) { if (error.code === "ENOENT") return { rpc: {}, providerSelection: { ...defaultProviderSelection } }; throw error; }
 }
 async function saveConfig(config) {
   await mkdir(dirname(dataFile), { recursive: true });
@@ -90,7 +92,23 @@ const server = http.createServer(async (req,res)=>{
     if (!expiry || expiry < Date.now()) return send(res,401,{error:"Phiên đăng nhập hết hạn."});
     if (req.method === "GET" && url.pathname === "/api/status") {
       const config=await loadConfig();
-      return send(res,200,{authenticated:true,networks:Object.entries(chains).map(([id,chainId])=>({id,chainId,configured:Boolean(config.rpc[id])})),executionEnabled:false,mode:"read-only"});
+      return send(res,200,{authenticated:true,networks:Object.entries(chains).map(([id,chainId])=>({id,chainId,configured:Boolean(config.rpc[id])})),providerSelection:config.providerSelection || defaultProviderSelection,providerCatalog:providerIds,executionEnabled:false,mode:"read-only"});
+    }
+    if (req.method === "POST" && url.pathname === "/api/providers/selection") {
+      const input=await body(req);
+      const mode=input.mode;
+      const selectedIds=input.selectedIds;
+      if (!["auto","manual"].includes(mode) || !Array.isArray(selectedIds) || selectedIds.length>providerIds.length) {
+        return send(res,400,{error:"Cấu hình lựa chọn nhà cung cấp không hợp lệ."});
+      }
+      if (selectedIds.some(id=>typeof id!=="string" || !providerIds.includes(id)) || new Set(selectedIds).size!==selectedIds.length) {
+        return send(res,400,{error:"Danh sách có giao thức không được hỗ trợ hoặc bị trùng."});
+      }
+      if (mode==="manual" && selectedIds.length===0) return send(res,400,{error:"Chế độ thủ công cần chọn ít nhất một nguồn."});
+      const config=await loadConfig();
+      config.providerSelection={mode,selectedIds};
+      await saveConfig(config);
+      return send(res,200,{ok:true,providerSelection:config.providerSelection,message:"Đã lưu lựa chọn nhà cung cấp an toàn."});
     }
     if (req.method === "POST" && url.pathname === "/api/rpc/test") {
       const input=await body(req); const chainId=chains[input.network]; if(!chainId) return send(res,400,{error:"Mạng không được hỗ trợ."});
