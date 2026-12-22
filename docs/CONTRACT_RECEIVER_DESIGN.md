@@ -328,3 +328,28 @@ production-ready, or authorize transactions. Live adapter deployment,
 bytecode/source verification, protocol fork tests, security review, and
 explicit operator configuration remain mandatory before the compatibility gate
 could accept a real adapter capability.
+
+
+## Pinned adapter deployment verification (read-only)
+
+`services/scanner/src/adapter-deployment-verifier.ts` and
+`verifyConfiguredAdapterDeployment` add a fail-closed first deployment check
+for an operator-supplied adapter address, provider address, normalized receiver,
+and owner. The verifier pins one block, checks the RPC chain ID and bytecode at
+all three addresses, reads the adapter's public `owner()`, provider getter
+(`pool()`, `vault()`, `morpho()`, `lender()`, or `factory()`), and
+`receiver()`, then re-reads the block hash to reject a reorg.
+
+A successful result is named `verified_for_fork_testing`, not production-ready.
+It proves only that code exists and the adapter's exposed address bindings match
+the operator's supplied values at that block. It does not prove source-code
+equivalence, proxy implementation correctness, callback ABI semantics, token
+compatibility, protocol state, liquidity, or profitability. Callback ABI review,
+provider-specific fork testing, and independent audit remain explicitly
+required. Every result has `executionEligible: false`; no transaction can be
+signed or submitted by this verifier.
+
+No adapter deployment addresses are embedded in the repository. Operators must
+supply the exact addresses and RPC configuration for the target chain. Missing
+code, chain mismatch, getter mismatch, RPC failure, or block-hash change must
+not be treated as readiness.
