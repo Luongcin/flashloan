@@ -1,7 +1,7 @@
 name: Deploy Flashloan Control Center to GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [main, feature/control-panel-foundation]
     paths:
       - 'apps/control-panel/pages/**'
       - '.github/workflows/pages.yml'
