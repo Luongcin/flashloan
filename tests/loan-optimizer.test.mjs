@@ -45,3 +45,31 @@ test("does not select a lender when all net outcomes are non-positive", () => {
   ], { ...request, grossStrategyProfit:500n });
   assert.equal(result.selected, null);
 });
+
+test("uses exact live fee amount for Uniswap V2 repayment instead of bps premium", () => {
+  const amm = {
+    id:"uniswap-pair", chainId:1, protocol:"uniswap_v2_flash_swap",
+    providerAddress:"0x0000000000000000000000000000000000000044",
+    supportedAssets:[ASSET], feeBps:30, feeModel:"amm_repayment_formula",
+    feeSource:"pair-invariant-config", interfaceVersion:"uniswap-v2-pair-v1", enabled:true
+  };
+  const exactFee = 3_010n;
+  const result = optimizeLoanSource([amm], [{
+    ...observation("uniswap-pair", undefined),
+    feeAmount:exactFee, feeBps:undefined, source:"pinned-pair-repayment-quote"
+  }], request);
+  assert.equal(result.selected?.feeCost, exactFee);
+  assert.equal(result.selected?.netProfit, 15_990n);
+});
+
+test("rejects AMM and ERC-3156 options without exact live fee quote", () => {
+  const amm = {
+    id:"uniswap-pair", chainId:1, protocol:"uniswap_v2_flash_swap",
+    providerAddress:"0x0000000000000000000000000000000000000044",
+    supportedAssets:[ASSET], feeBps:30, feeModel:"amm_repayment_formula",
+    feeSource:"pair-config", interfaceVersion:"pair-v1", enabled:true
+  };
+  const result = optimizeLoanSource([amm], [observation("uniswap-pair",30)], request);
+  assert.equal(result.selected, null);
+  assert.ok(result.rejected.some(x => x.reason === "EXACT_LIVE_FEE_QUOTE_REQUIRED"));
+});
