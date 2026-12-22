@@ -34,11 +34,12 @@ function decodeReserves(data: Hex): [bigint, bigint] {
 export async function readV2PoolSnapshot(args: {
   client: ReadOnlyRpcClient; chainId: ChainId; pool: Address; source: string;
   now?: () => number;
+  blockNumber?: bigint;
 }): Promise<V2PoolSnapshot> {
   if (!ADDRESS_RE.test(args.pool)) throw new TypeError("Pool must be a 20-byte address");
   if (!args.source.trim()) throw new TypeError("Data source label is required");
   const now = args.now ?? Date.now;
-  const block = await args.client.getBlockByNumber("latest");
+  const block = await args.client.getBlockByNumber(args.blockNumber ?? "latest");
   if (!block) throw new Error("Latest block is unavailable");
   const blockTag = block.number;
   const [token0Data, token1Data, reservesData] = await Promise.all([

@@ -25,3 +25,6 @@ logs/
 .DS_Store
 .idea/
 .vscode/
+
+# Encrypted control-panel configuration
+data/

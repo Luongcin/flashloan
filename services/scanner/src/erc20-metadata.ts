@@ -57,12 +57,12 @@ function decodeSymbol(data: Hex): string | undefined {
 
 /** Read ERC-20 decimals and symbol at the same pinned block; no token assumptions. */
 export async function readErc20Metadata(args:{
-  client:ReadOnlyRpcClient; chainId:ChainId; token:Address; source:string; now?:()=>number;
+  client:ReadOnlyRpcClient; chainId:ChainId; token:Address; source:string; now?:()=>number; blockNumber?:bigint;
 }):Promise<TokenMetadataSnapshot>{
   if(!ADDRESS_RE.test(args.token)) throw new TypeError("Token must be a 20-byte address");
   if(!args.source.trim()) throw new TypeError("Data source label is required");
   const now=args.now??Date.now;
-  const block=await args.client.getBlockByNumber("latest");
+  const block=await args.client.getBlockByNumber(args.blockNumber??"latest");
   if(!block) throw new Error("Latest block is unavailable");
   const [decimalsData,symbolData]=await Promise.all([
     args.client.ethCall(args.token,"0x313ce567",block.number),
