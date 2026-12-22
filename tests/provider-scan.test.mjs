@@ -25,6 +25,7 @@ test("website provider selection drives a live read-only scan and reports unregi
     let result;
     if (req.method === "eth_chainId") result = "0x1";
     else if (req.method === "eth_blockNumber") result = "0x777";
+    else if (req.method === "eth_getBlockByNumber") result = { number: req.params[0], hash: "0x" + "c".repeat(64), timestamp: "0x65000000" };
     else if (req.method === "eth_getCode") result = "0x60016000";
     else if (req.method === "eth_call") {
       assert.equal(req.params[0].to.toLowerCase(), ASSET.toLowerCase());
