@@ -20,7 +20,7 @@ function makeRpc(chainId, handler) {
     fetchImpl: async (_url, init) => {
       const req = JSON.parse(init.body);
       id++;
-      const result = await handler(req);
+      const result = req.method === "eth_getBlockByNumber" ? { number: req.params[0], hash: "0x" + "c".repeat(64), timestamp: "0x65000000" } : await handler(req);
       return { ok: true, json: async () => ({ jsonrpc: "2.0", id: req.id, result }) };
     }
   });
