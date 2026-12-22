@@ -91,11 +91,12 @@ export async function verifyV2RouterPoolCompatibility(args: {
 
 export interface V2StrategyRouterStep {
   readonly deployment: V2RouterDeployment;
-  readonly pool: Address;
+  /** One concrete factory pair for every adjacent token pair in path. */
+  readonly pools: readonly Address[];
   readonly path: readonly Address[];
 }
 
-/** Verifies every pool hop before a strategy can be sent to the simulation layer. */
+/** Verifies every underlying pool hop before a strategy can reach simulation. */
 export async function verifyV2StrategyRoute(args: {
   chainId: ChainId;
   steps: readonly V2StrategyRouterStep[];
@@ -112,14 +113,16 @@ export async function verifyV2StrategyRoute(args: {
   for (const step of args.steps) {
     if (step.deployment.chainId !== args.chainId) throw new Error("ROUTER_CHAIN_MISMATCH");
     if (step.path.length < 2 || step.path.length > 5) throw new RangeError("Each V2 route path must contain 2..5 tokens");
-    const token0 = step.path[0]!;
-    const token1 = step.path[step.path.length - 1]!;
-    const sorted = token0.toLowerCase() < token1.toLowerCase() ? [token0, token1] as const : [token1, token0] as const;
-    const verification = await verifyV2RouterPoolCompatibility({
-      deployment: step.deployment, pool: step.pool, token0: sorted[0], token1: sorted[1],
-      rpc: args.rpc, ...(args.blockNumber === undefined ? {} : { blockNumber: args.blockNumber })
-    });
-    verifications.push(verification);
+    if (step.pools.length !== step.path.length - 1) throw new Error("POOL_PATH_LENGTH_MISMATCH");
+    for (let i = 0; i < step.path.length - 1; i++) {
+      const input = step.path[i]!;
+      const output = step.path[i + 1]!;
+      const sorted = input.toLowerCase() < output.toLowerCase() ? [input, output] as const : [output, input] as const;
+      verifications.push(await verifyV2RouterPoolCompatibility({
+        deployment: step.deployment, pool: step.pools[i]!, token0: sorted[0], token1: sorted[1],
+        rpc: args.rpc, ...(args.blockNumber === undefined ? {} : { blockNumber: args.blockNumber })
+      }));
+    }
   }
   const first = verifications[0]!;
   if (verifications.some(item => item.blockNumber !== first.blockNumber || item.blockHash.toLowerCase() !== first.blockHash.toLowerCase())) {
