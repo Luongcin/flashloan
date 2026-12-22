@@ -119,7 +119,7 @@ contract V2ArbitrageReceiverTest {
     }
 
     function testRejectsInsufficientSecondHopOutput() external {
-        (V2TestToken tokenA,V2TestToken tokenB,V2TestProvider,
+        (V2TestToken tokenA,V2TestToken tokenB,,
          V2TestRouter routerAB,V2TestRouter routerBA,V2ArbitrageReceiver receiver)=_setup();
         bytes memory data=_strategy(receiver,tokenA,tokenB,routerAB,routerBA,block.timestamp+60,110,122);
         (bool ok,)=address(receiver).call(abi.encodeCall(receiver.requestFlashloan,(address(tokenA),100,data)));
