@@ -46,7 +46,7 @@ test("website provider selection drives a live read-only scan and reports unregi
     fetchImpl
   });
 
-  assert.deepEqual(result.selectedIds, ["morpho_blue", "uniswap_v2_flash_swap", "maker_dss_flash", "erc3156_generic"]);
+  assert.deepEqual(result.selectedIds, ["morpho_blue", "uniswap_v2_flash_swap", "erc3156_generic"]);
   assert.equal(result.quotes.length, 2);
   assert.equal(result.quotes.find(x => x.protocol === "morpho_blue")?.status, "quoted");
   assert.equal(result.quotes.find(x => x.protocol === "morpho_blue")?.quote.liquidity, TOKEN_BALANCE);
