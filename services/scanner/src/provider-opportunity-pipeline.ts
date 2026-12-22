@@ -3,6 +3,7 @@ import type { CycleCandidate } from "./market-graph.js";
 import type { PoolFeeConfig } from "./profit-engine.js";
 import type { LiveProviderQuote } from "./provider-quotes.js";
 import type { RiskPolicy } from "./risk-engine.js";
+import type { GasCostConversion } from "./gas-cost-converter.js";
 import { assessProviderArbitrageRisk } from "./provider-risk.js";
 import { priceCycleWithProvider } from "./provider-pricing.js";
 import { rankProviderOpportunities, type ProviderOpportunityCandidate, type ProviderOpportunityRanking } from "./opportunity-optimizer.js";
@@ -13,7 +14,8 @@ export interface ProviderOpportunityInput {
   amountIn: bigint;
   providerQuote: LiveProviderQuote;
   poolFees: readonly PoolFeeConfig[];
-  gasCostInStartToken: bigint;
+  gasCostInStartToken?: bigint;
+  gasCostConversion?: GasCostConversion;
   slippageBps: number;
   otherCostsInStartToken?: bigint;
   provenance: readonly DataProvenance[];
@@ -40,12 +42,26 @@ export function evaluateProviderOpportunityCandidates(
   const riskRejected: { id: string; reasonCodes: readonly string[] }[] = [];
 
   for (const input of inputs) {
+    const gasConversion = input.gasCostConversion;
+    if (gasConversion && (gasConversion.executionEnabled !== false ||
+      gasConversion.chainId !== input.cycle.chainId ||
+      gasConversion.blockNumber !== input.cycle.blockNumber ||
+      gasConversion.blockHash.toLowerCase() !== input.cycle.blockHash.toLowerCase() ||
+      gasConversion.startToken.toLowerCase() !== input.cycle.startToken.toLowerCase())) {
+      pricingRejected.push({ id: input.id, reasonCodes: ["GAS_COST_CONVERSION_PROVENANCE_MISMATCH"] });
+      continue;
+    }
+    const gasCostInStartToken = gasConversion?.startTokenGasCost ?? input.gasCostInStartToken;
+    if (gasCostInStartToken === undefined) {
+      pricingRejected.push({ id: input.id, reasonCodes: ["GAS_COST_CONVERSION_REQUIRED"] });
+      continue;
+    }
     const pricing = priceCycleWithProvider({
       cycle: input.cycle,
       amountIn: input.amountIn,
       providerQuote: input.providerQuote,
       poolFees: input.poolFees,
-      gasCostInStartToken: input.gasCostInStartToken,
+      gasCostInStartToken,
       slippageBps: input.slippageBps,
       ...(input.otherCostsInStartToken === undefined ? {} : { otherCostsInStartToken: input.otherCostsInStartToken }),
       ...(input.now === undefined ? {} : { calculatedAt: input.now }),
