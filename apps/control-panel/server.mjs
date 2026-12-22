@@ -9,7 +9,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 const publicDir = resolve(root, "public");
 const dataFile = resolve(root, "../../data/control-panel.enc.json");
 const host = process.env.CONTROL_PANEL_HOST || "127.0.0.1";
-const port = Number(process.env.CONTROL_PANEL_PORT || 4173);
+const port = Number(process.env.CONTROL_PANEL_PORT || 4173);\nconst secureCookie = process.env.NODE_ENV === "production" ? "; Secure" : "";
 const password = process.env.CONTROL_PANEL_PASSWORD || "";
 const encryptionKey = process.env.CONTROL_PANEL_ENCRYPTION_KEY || "";
 const sessions = new Map();\nconst loginAttempts = new Map();
@@ -79,12 +79,12 @@ const server = http.createServer(async (req,res)=>{
       if (!secureEqual(input.password || "", password)) return send(res,401,{error:"Mật khẩu không chính xác."});
       const token = randomBytes(32).toString("hex");
       sessions.set(token, Date.now()+8*60*60*1000);
-      return send(res,200,{ok:true},{ "set-cookie":`fl_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800` });
+      return send(res,200,{ok:true},{ "set-cookie":`fl_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${secureCookie}` });
     }
     if (req.method === "POST" && url.pathname === "/api/logout") {
       const token=(req.headers.cookie||"").match(/(?:^|; )fl_session=([^;]+)/)?.[1];
       if(token) sessions.delete(token);
-      return send(res,200,{ok:true},{ "set-cookie":"fl_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" });
+      return send(res,200,{ok:true},{ "set-cookie":"fl_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureCookie}" });
     }
     const expiry=session(req);
     if (!expiry || expiry < Date.now()) return send(res,401,{error:"Phiên đăng nhập hết hạn."});
