@@ -32,9 +32,11 @@ test("catalog covers sourced Aave, Balancer V2/V3, Morpho, Spark and Uniswap V2 
 });
 
 test("generic ERC-3156 and Maker DssFlash are explicitly held out pending exact lender addresses", () => {
-  assert.deepEqual(PROVIDER_DEPLOYMENT_GAPS.map(x => x.protocol), ["erc3156_generic"]);\n  assert.equal(getProviderDeployment("maker-dss-flash-1")?.chainId, 1);
+  assert.deepEqual(PROVIDER_DEPLOYMENT_GAPS.map(x => x.protocol), ["erc3156_generic"]);
+  assert.equal(getProviderDeployment("maker-dss-flash-1")?.chainId, 1);
   assert.equal(listProviderDeployments(undefined, "erc3156_generic").length, 0);
-  assert.equal(listProviderDeployments(1, "maker_dss_flash").length, 1);\n  assert.equal(listProviderDeployments(42161, "maker_dss_flash").length, 0);
+  assert.equal(listProviderDeployments(1, "maker_dss_flash").length, 1);
+  assert.equal(listProviderDeployments(42161, "maker_dss_flash").length, 0);
 });
 
 test("deployment lookup returns only exact known IDs", () => {
