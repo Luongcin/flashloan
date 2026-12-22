@@ -89,7 +89,7 @@ const server = http.createServer(async (req,res)=>{
     if (req.method === "POST" && url.pathname === "/api/logout") {
       const token=(req.headers.cookie||"").match(/(?:^|; )fl_session=([^;]+)/)?.[1];
       if(token) sessions.delete(token);
-      return send(res,200,{ok:true},{ "set-cookie":"fl_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureCookie}" });
+      return send(res,200,{ok:true},{ "set-cookie":`fl_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureCookie}` });
     }
     if (req.method === "GET" && url.pathname === "/internal/providers/selection") {
       if (scannerControlToken.length < 32) return send(res,503,{error:"Scanner control token is not configured."});
