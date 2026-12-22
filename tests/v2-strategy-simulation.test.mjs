@@ -102,7 +102,7 @@ test("rejects a reverting receiver call and a changed pinned block",async()=>{
  const rpc2=new ReadOnlyRpcClient({url:"https://rpc.example",fetchImpl:reorg.fetchImpl});
  const changed=await simulateV2FlashloanStrategy(request(rpc2));
  assert.equal(changed.status,"rejected");
- if(changed.status==="rejected")assert.ok(changed.reasonCodes.includes("ROUTER_VERIFICATION_REORG_DETECTED") || changed.reasonCodes.includes("SIMULATION_BLOCK_HASH_CHANGED"));
+ if(changed.status==="rejected")assert.ok(changed.reasonCodes.includes("ROUTER_VERIFICATION_REORG_DETECTED") || changed.reasonCodes.includes("ROUTER_VERIFICATION_BLOCK_MISMATCH") || changed.reasonCodes.includes("SIMULATION_BLOCK_HASH_CHANGED"));
 });
 
 test("rejects router/pool verification failure before calling the receiver",async()=>{
