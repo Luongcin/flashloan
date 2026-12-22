@@ -36,18 +36,20 @@ jobs:
         with:
           version: stable
 
-      - name: Require RPC secret
+      - name: Select RPC endpoint
         env:
-          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL }}
+          CONFIGURED_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL }}
         run: |
-          if [ -z "$ETHEREUM_RPC_URL" ]; then
-            echo "::error::Missing ETHEREUM_RPC_URL repository secret."
-            exit 1
+          if [ -n "$CONFIGURED_RPC_URL" ]; then
+            echo "ETHEREUM_RPC_URL=$CONFIGURED_RPC_URL" >> "$GITHUB_ENV"
+            echo "Using configured repository RPC secret."
+          else
+            echo "ETHEREUM_RPC_URL=https://eth-mainnet.g.alchemy.com/public" >> "$GITHUB_ENV"
+            echo "::warning::No ETHEREUM_RPC_URL secret configured; using Alchemy's shared public endpoint. It may be rate-limited."
           fi
 
       - name: Run forked Aave integration test (no broadcast)
         env:
-          ETHEREUM_RPC_URL: ${{ secrets.ETHEREUM_RPC_URL }}
           AAVE_V3_ETHEREUM_POOL_ADDRESSES_PROVIDER: ${{ inputs.provider_address }}
           AAVE_V3_FORK_ASSET: ${{ inputs.asset_address }}
           AAVE_V3_FORK_AMOUNT: ${{ inputs.amount_raw }}
