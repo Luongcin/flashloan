@@ -18,7 +18,7 @@ export interface ProviderDeploymentRecord {
 const AAVE_BOOK = "https://github.com/aave-dao/aave-address-book";
 const BALANCER_BOOK = "https://github.com/balancer/balancer-deployments";
 const MORPHO_BOOK = "https://docs.morpho.org/developers/contracts/addresses/";
-const UNISWAP_BOOK = "https://developers.uniswap.org/docs/protocols/v2/deployments";
+const UNISWAP_BOOK = "https://developers.uniswap.org/docs/protocols/v2/deployments";\nconst MAKER_BOOK = "https://github.com/sky-ecosystem/spells-mainnet/blob/master/src/test/addresses_mainnet.sol";
 const SPARK_BOOK = "https://github.com/sparkdotfi/spark-address-registry/blob/master/src/SparkLend.sol";
 
 function record(id: string, chainId: ChainId, protocol: FlashloanProtocol, kind: ProviderDeploymentKind, address: string, sourceUrl: string): ProviderDeploymentRecord {
@@ -63,7 +63,7 @@ const morpho: readonly [ChainId, string][] = [
 ];
 for (const [chainId, address] of morpho) add(chainId, "morpho_blue", "protocol_core", address, MORPHO_BOOK, `morpho-blue-${chainId}`);
 
-add(1, "spark_lend", "addresses_provider", "0x02C3eA4e34C0cBd694D2adFa2c690EECbC1793eE", SPARK_BOOK, "spark-lend-1");
+add(1, "spark_lend", "addresses_provider", "0x02C3eA4e34C0cBd694D2adFa2c690EECbC1793eE", SPARK_BOOK, "spark-lend-1");\nadd(1, "maker_dss_flash", "lender", "0x60744434d6339a6B27d73d9Eda62b6F66a0a04FA", MAKER_BOOK, "maker-dss-flash-1");
 
 const uniswapV2Factories: readonly [ChainId, string][] = [
   [1, "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f"],
