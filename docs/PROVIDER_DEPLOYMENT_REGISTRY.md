@@ -48,6 +48,14 @@ Reviewed: 2026-12-22. Registry records below are addresses published by the offi
 - Maker DssFlash ERC-3156 source: https://github.com/sky-ecosystem/dss-flash/blob/master/src/flash.sol
 - Uniswap V2 factories: https://developers.uniswap.org/docs/protocols/v2/deployments
 
+## Provider-aware pricing and risk gate
+
+- `LiveProviderQuote` now carries both the pinned block number and block hash. Provider pricing rejects a quote unless chain, start asset, amount, block number and block hash match the candidate cycle.
+- `priceCycleWithProvider(...)` passes the exact provider-returned `feeAmount` into the integer-only profit engine. It does not infer a universal flash-loan fee in basis points.
+- `assessProviderArbitrageRisk(...)` adds a mandatory provider provenance record to the existing market provenance gate. It checks live mode, source, chain, block number/hash, provider capacity, exact fee equality, reserve state, and execution lock.
+- A candidate is approved only when the existing profit/freshness/risk policy and all provider-specific checks pass. This is a research/risk decision only; it does not authorize or submit a transaction.
+- Tests cover exact fee propagation, capacity and reserve rejection, exact block-hash matching, provider provenance mismatch, fixture data rejection and fee mismatch.
+
 ## Next qualification gates
 
 1. Run `verifyProviderDeploymentCode` against RPC endpoints for every listed record and save block-pinned results.
