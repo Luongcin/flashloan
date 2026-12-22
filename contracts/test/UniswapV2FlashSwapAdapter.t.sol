@@ -105,13 +105,15 @@ contract UniswapV2FlashSwapAdapterTest {
     }
 
     function testRejectsUnauthorizedRequester() external {
-        (UniV2TestToken token0,,,,)=_setup();
-        (bool ok,)=address(token0).call(abi.encodeWithSignature("balanceOf(address)",address(this)));
-        ok;
+        (UniV2TestToken token0,,,UniswapV2FlashSwapAdapter adapter,)=_setup();
+        (bool ok,)=address(adapter).call(abi.encodeWithSelector(
+            adapter.flashLoan.selector,address(this),address(token0),100,bytes("")
+        ));
+        require(!ok,"unauthorized requester");
     }
 
     function testRejectsUnregisteredAsset() external {
-        (,,,,UniswapV2FlashSwapAdapter adapter,)=_setup();
+        (,,,UniswapV2FlashSwapAdapter adapter,)=_setup();
         UniV2TestToken other=new UniV2TestToken();
         (bool ok,)=address(adapter).call(abi.encodeWithSelector(
             adapter.flashLoan.selector,address(this),address(other),100,bytes("")
@@ -129,7 +131,7 @@ contract UniswapV2FlashSwapAdapterTest {
     }
 
     function testRejectsFalseReceiverCallback() external {
-        (UniV2TestToken token0,,, ,UniV2TestReceiver receiver)=_setup();
+        (UniV2TestToken token0,,,,UniV2TestReceiver receiver)=_setup();
         receiver.setAccept(false);
         (bool ok,)=address(receiver).call(abi.encodeWithSelector(
             receiver.requestLoan.selector,address(token0),100,bytes("")
