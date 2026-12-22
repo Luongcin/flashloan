@@ -53,9 +53,9 @@ Research baseline: 2026-12-22. This is a source-backed integration inventory, no
 
 ## Implementation status in this repository
 
-The provider protocol type now recognizes Aave V3, Balancer V2/V3, Morpho Blue, SparkLend, Uniswap V2 flash swaps, Maker DssFlash, generic ERC-3156 and operator-defined integrations.
+The repository now contains protocol-specific adapter code for Aave V3, Balancer V2, Balancer V3, Morpho Blue, SparkLend, Uniswap V2 same-token flash swaps, and generic ERC-3156 lenders. Maker DssFlash is supported through the ERC-3156 adapter only when the exact deployed module conforms to that interface. Mock integration tests for the five additional adapters passed CI at commit `6bd6278`; the later ERC-3156 callback-fee quote hardening is in a subsequent commit and requires its own CI confirmation.
 
-This is **registry recognition only**. The repository still needs distinct provider adapters and live readers for each mechanism. In particular, the existing Aave adapter is not a substitute for the other callbacks. Fee values in config are expected/reference values; production decisions must use verified live reads or quotes. Do not enable a protocol in execution until its adapter, chain deployments, live parameter reader, fork tests and security review pass.
+The website's saved provider allow-list is now exposed to the scanner through a token-protected internal endpoint. The scanner validates and applies this selection to explicitly configured provider deployments. This does not discover or authorize deployment addresses. Provider-specific live readers, per-chain verified deployments, fork tests, and security review remain required. Fee values in config are reference values only; the optimizer uses pinned live quotes, including exact token fee amounts for AMM and ERC-3156 mechanisms. Do not enable real execution until every gate passes.
 
 
 ## Implementation progress — Morpho Blue adapter (2026-12-22)
