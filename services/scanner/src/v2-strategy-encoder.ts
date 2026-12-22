@@ -203,7 +203,7 @@ export function keccak256Utf8(value: string): Hex {
 }
 
 export function functionSelector(signature: string): Hex {
-  if (!signature || !/^[A-Za-z_][A-Za-z0-9_]*\\(.*\\)$/.test(signature)) {
+  if (!signature || !/^[A-Za-z_][A-Za-z0-9_]*\(.*\)$/.test(signature)) {
     throw new TypeError("Invalid canonical function signature");
   }
   return keccak256Utf8(signature).slice(0, 10) as Hex;
