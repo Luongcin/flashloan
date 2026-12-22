@@ -7,7 +7,7 @@ import {BalancerV2FlashloanAdapter, IBalancerV2Recipient} from "../src/adapters/
 import {BalancerV3FlashloanAdapter, IBalancerV3UnlockCallback} from "../src/adapters/BalancerV3FlashloanAdapter.sol";
 import {SparkLendFlashloanAdapter, ISparkFlashReceiver} from "../src/adapters/SparkLendFlashloanAdapter.sol";
 import {ERC3156FlashloanAdapter, IERC3156Borrower} from "../src/adapters/ERC3156FlashloanAdapter.sol";
-import {UniswapV2FlashSwapAdapter, IUniswapV2Pair} from "../src/adapters/UniswapV2FlashSwapAdapter.sol";
+import {UniswapV2FlashSwapAdapter} from "../src/adapters/UniswapV2FlashSwapAdapter.sol";
 
 contract ProviderAdapterTestToken is IERC20Flashloan {
     mapping(address => uint256) public override balanceOf;
@@ -96,6 +96,17 @@ contract MockBalancerV3Vault {
     }
 }
 
+contract MockUniswapV2Factory {
+    mapping(address => mapping(address => address)) private pairs;
+    function setPair(address tokenA, address tokenB, address pair) external {
+        pairs[tokenA][tokenB] = pair;
+        pairs[tokenB][tokenA] = pair;
+    }
+    function getPair(address tokenA, address tokenB) external view returns (address) {
+        return pairs[tokenA][tokenB];
+    }
+}
+
 contract MockUniswapV2Pair {
     ProviderAdapterTestToken public immutable asset;
     address public immutable other;
@@ -168,9 +179,13 @@ contract ProviderAdaptersIntegrationTest {
     function testUniswapV2AdapterUsesExactSameTokenInvariantRepayment() external {
         ProviderAdapterTestToken token = new ProviderAdapterTestToken();
         MockUniswapV2Pair pair = new MockUniswapV2Pair(address(token), address(0xBEEF));
+        MockUniswapV2Factory factory = new MockUniswapV2Factory();
+        factory.setPair(address(token), address(0xBEEF), address(pair));
         token.mint(address(pair), 10_000);
-        UniswapV2FlashSwapAdapter adapter = new UniswapV2FlashSwapAdapter(address(pair));
+        UniswapV2FlashSwapAdapter adapter = new UniswapV2FlashSwapAdapter(address(factory), address(this));
         ProviderAdapterTestReceiver receiver = _receiver(address(adapter), token, 10);
+        adapter.setReceiver(address(receiver));
+        adapter.setPair(address(token), address(pair));
         receiver.requestFlashloan(address(token), 100, "");
         require(token.balanceOf(address(pair)) == 10_001, "Uniswap V2 invariant repayment");
         require(token.allowance(address(receiver), address(adapter)) == 0, "Uniswap receiver allowance");
