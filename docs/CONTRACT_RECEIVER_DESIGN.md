@@ -84,3 +84,10 @@ The encoder returns only the `StrategyData` bytes intended for the `data` argume
 The scanner encoder now also implements Ethereum Keccak-256 (legacy Keccak padding, explicitly not NIST SHA3-256) and uses it to derive the selector for the canonical signature `requestFlashloan(address,uint256,bytes)`. `encodeV2RequestFlashloanCall` returns the receiver contract as `to` and the complete ABI calldata containing the borrowed asset, amount, and encoded strategy bytes. It validates non-empty even-length strategy bytes and positive loan amounts. Tests include the canonical ERC-20 `transfer(address,uint256)` selector vector (`0xa9059cbb`) as a guard against accidentally using SHA3-256.
 
 This output is suitable as the `to` and `data` pair for the existing read-only pinned simulation API, but no orchestration is performed automatically yet. The receiver address, asset, amount, strategy, router allowlist, provider configuration, and chain must be independently validated by the caller. The encoder does not sign or broadcast, and the scanner's execution flag remains false.
+
+
+### V2 strategy-to-simulation orchestration
+
+`services/scanner/src/v2-strategy-simulation.ts` now connects the two encoders to the existing read-only simulation engine. It checks the RPC chain, reads the requested block timestamp, derives a bounded default deadline (or accepts an explicit deadline), encodes the nested strategy and outer receiver call, and invokes `eth_call` plus `eth_estimateGas` at the requested block. It also compares the block hash used to derive the deadline with the hash returned by the simulation engine; any change is rejected.
+
+The simulation must be sent from the receiver's configured owner address. The receiver must already be deployed and configured on the selected chain, with the provider adapter, asset policy, router allowlist, and token allowlist correct. A successful result proves only that this exact call did not revert under the selected RPC's pinned-block simulation semantics; it does not prove inclusion, future profitability, transaction ordering, or mainnet execution. No transaction is signed or submitted.
