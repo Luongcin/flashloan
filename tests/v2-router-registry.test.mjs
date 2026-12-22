@@ -45,7 +45,7 @@ test("rejects router/factory mismatch and pool-token mismatch",async()=>{
  await assert.rejects(()=>verifyV2RouterPoolCompatibility({deployment,pool:P,token0:A,token1:B,rpc:badPool}),/POOL_TOKEN_MISMATCH/);
 });
 test("rejects reorg and malformed deployment metadata",async()=>{
- const reorg=rpc({getBlockByNumber:async()=>({number:100n,hash:"0x"+"cd".repeat(32),timestamp:1n})});
+ let reads=0; const reorg=rpc({getBlockByNumber:async()=>({number:100n,hash:++reads===1?H:"0x"+"cd".repeat(32),timestamp:1n})});
  await assert.rejects(()=>verifyV2RouterPoolCompatibility({deployment,pool:P,token0:A,token1:B,rpc:reorg}),/REORG_DETECTED/);
  await assert.rejects(()=>verifyV2RouterPoolCompatibility({deployment:{...deployment,sourceUrl:"http://bad"},pool:P,token0:A,token1:B,rpc:rpc()}),/HTTPS source URL/);
 });
