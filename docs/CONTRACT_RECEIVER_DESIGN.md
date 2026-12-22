@@ -219,3 +219,27 @@ result.
 These mock tests do not prove compatibility with a live DssFlash deployment,
 DAI token behavior, fee configuration, or any chain-specific deployment.
 The adapter is unaudited, experimental, single-asset, and execution-disabled.
+
+
+## Balancer V3 Vault transient-accounting adapter (experimental)
+
+`contracts/src/adapters/BalancerV3ProviderAdapter.sol` intentionally does not
+reuse Balancer V2's `flashLoan/receiveFlashLoan` interface. Balancer V3's documented
+flow is `unlock` → callback → `sendTo` → token repayment → `settle`. The adapter
+requests one asset by calling Vault `unlock`, authenticates the Vault's
+`unlockCallback(address,uint256,bytes)`, sends the borrowed asset to the normalized
+receiver, collects the principal back, transfers it to the Vault, and requires
+`settle` to credit the exact borrowed amount. The V3 unlock flow has no fee
+argument in this adapter, so the normalized callback receives premium zero.
+
+The compatibility registry now distinguishes `balancer_v3_unlock_callback`
+from Balancer V2's `balancer_receive_flash_loan`. The adapter is single-asset,
+bound to one operator-supplied Vault and receiver, and does not guess or enable
+chain-specific Vault addresses. The test suite in
+`contracts/test/BalancerV3ProviderAdapter.t.sol` uses a transient-accounting
+mock and covers successful unlock/settlement, unauthorized requesters,
+receiver rebinding, callback rejection, and callback spoofing.
+
+Mock tests do not establish compatibility with a live Balancer V3 Vault,
+token behavior, exact deployment configuration, or fork execution. The adapter
+is unaudited, experimental, and execution-disabled.
