@@ -169,3 +169,27 @@ This does not mean the complete strategy is cost-free: gas and any strategy-spec
 costs remain outside this callback. Mock tests do not establish compatibility with a
 live Morpho Blue deployment, a chain-specific address, or real token behavior.
 The adapter is unaudited, experimental, and execution-disabled.
+
+
+## SparkLend normalized provider adapter (experimental)
+
+`contracts/src/adapters/SparkLendProviderAdapter.sol` implements a single-asset
+bridge using the Aave-V3-derived Pool `flashLoanSimple` and
+`executeOperation(asset, amount, premium, initiator, params)` ABI. It checks the
+configured Pool caller, adapter initiator, active request, exact asset and amount,
+and one-shot callback; forwards the loan to the bound normalized receiver; relays
+the Pool-supplied premium; pulls principal plus premium back; and approves the Pool
+for the exact repayment amount.
+
+This adapter is separate from the Aave V3 adapter so SparkLend deployments and
+configuration can be independently verified. It does not resolve a PoolAddressesProvider
+or assume an address is valid on any chain. The operator must supply the exact SparkLend
+Pool after verifying the official deployment and its live bytecode/ABI on the target
+chain. The test suite in `contracts/test/SparkLendProviderAdapter.t.sol` covers
+mock callback/repayment, unauthorized requesters, receiver rebinding, premium-cap
+rejection, and a rejected normalized callback.
+
+The mock tests do not prove compatibility with a live SparkLend Pool, reserve
+configuration, token behavior, or chain-specific deployment. The adapter is
+unaudited, experimental, and execution-disabled. It supports only the simple
+single-asset flashloan path; no debt modes or multi-asset borrowing.
