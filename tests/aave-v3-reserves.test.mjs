@@ -15,7 +15,8 @@ function mockFetch({ assets = [assetA, assetB], premium = 5n, balances = [1000n,
   const calls = [];
   const fetchImpl = async (_url, init) => {
     const req = JSON.parse(init.body); calls.push(req);
-    const [to, data, block] = req.params;
+    const [call, block] = req.params;
+    const { to, data } = call;
     assert.equal(block, "0x2a");
     let result;
     if (data === "0xd1946dbc") result = malformedReserves ?? reservesResult(...assets);
