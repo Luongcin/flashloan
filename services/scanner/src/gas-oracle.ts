@@ -63,7 +63,7 @@ export async function readPinnedGasQuote(args: {
   const rewardRow = history.reward?.[0];
   const priorityFeePerGas = rewardRow?.[0] === undefined ? 0n : parseQuantity(rewardRow[0], "priority_fee");
   const gasUsedRatio = history.gasUsedRatio[0];
-  if (!Number.isFinite(gasUsedRatio) || gasUsedRatio < 0 || gasUsedRatio > 1) {
+  if (typeof gasUsedRatio !== "number" || !Number.isFinite(gasUsedRatio) || gasUsedRatio < 0 || gasUsedRatio > 1) {
     throw new Error("GAS_ORACLE_INVALID_GAS_USED_RATIO");
   }
   if (baseFeePerGas < 0n || nextBaseFee < 0n || priorityFeePerGas < 0n) {
