@@ -19,7 +19,7 @@ const AAVE_BOOK = "https://github.com/aave-dao/aave-address-book";
 const BALANCER_BOOK = "https://github.com/balancer/balancer-deployments";
 const MORPHO_BOOK = "https://docs.morpho.org/developers/contracts/addresses/";
 const UNISWAP_BOOK = "https://developers.uniswap.org/docs/protocols/v2/deployments";
-const SPARK_BOOK = "https://docs.spark.finance/products/sparklend";
+const SPARK_BOOK = "https://github.com/sparkdotfi/spark-address-registry/blob/master/src/SparkLend.sol";
 
 function record(id: string, chainId: ChainId, protocol: FlashloanProtocol, kind: ProviderDeploymentKind, address: string, sourceUrl: string): ProviderDeploymentRecord {
   return { id, chainId, protocol, kind, address: address as Address, sourceUrl, sourceCheckedAt: "2026-12-22", status: "official_registry_address", executionEligible: false };
