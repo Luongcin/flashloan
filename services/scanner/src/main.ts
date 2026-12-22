@@ -1,6 +1,7 @@
 import { CHAIN_REGISTRY, resolveConfiguredRpc } from "../../../packages/chains/src/registry.js";
 import { ReadOnlyRpcClient } from "./rpc-client.js";
-import { filterProvidersBySelection, loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";\nimport type { FlashloanProtocol } from "../../../packages/flashloan/src/provider-registry.js";
+import { filterProvidersBySelection, loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
+import type { FlashloanProtocol } from "../../../packages/flashloan/src/provider-registry.js";
 
 export interface ScannerConfiguration {
   configuredChains: number[];
