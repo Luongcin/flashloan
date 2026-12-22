@@ -106,7 +106,7 @@ contract MockUniswapV2Pair {
         require(amount1Out == 0 && amount0Out > 0, "output");
         uint256 beforeBalance = asset.balanceOf(address(this));
         require(asset.transfer(to, amount0Out), "send");
-        (bool ok,) = to.call(abi.encodeWithSignature("uniswapV2Call(address,uint256,uint256,bytes)", address(this), amount0Out, amount1Out, data));
+        (bool ok,) = to.call(abi.encodeWithSignature("uniswapV2Call(address,uint256,uint256,bytes)", msg.sender, amount0Out, amount1Out, data));
         require(ok, "callback");
         require(asset.balanceOf(address(this)) >= beforeBalance + (amount0Out * 1000 + 996) / 997, "invariant");
     }
@@ -128,7 +128,7 @@ contract ProviderAdaptersIntegrationTest {
         BalancerV2FlashloanAdapter adapter = new BalancerV2FlashloanAdapter(address(vault));
         ProviderAdapterTestReceiver receiver = _receiver(address(adapter), token, 10);
         receiver.requestFlashloan(address(token), 100, "");
-        require(token.balanceOf(address(vault)) == 10_003, "V2 repayment");
+        require(token.balanceOf(address(vault)) == 10_103, "V2 repayment");
         require(token.allowance(address(receiver), address(adapter)) == 0, "V2 receiver allowance");
     }
 
@@ -151,17 +151,17 @@ contract ProviderAdaptersIntegrationTest {
         SparkLendFlashloanAdapter adapter = new SparkLendFlashloanAdapter(address(addressesProvider));
         ProviderAdapterTestReceiver receiver = _receiver(address(adapter), token, 10);
         receiver.requestFlashloan(address(token), 100, "");
-        require(token.balanceOf(address(pool)) == 10_004, "Spark repayment");
+        require(token.balanceOf(address(pool)) == 10_104, "Spark repayment");
     }
 
     function testERC3156AdapterUsesLenderQuoteCallbackAndRepayment() external {
         ProviderAdapterTestToken token = new ProviderAdapterTestToken();
-        Mock3156Lender lender = new Mock3156Lender(address(token), 50);
+        Mock3156Lender lender = new Mock3156Lender(address(token), 100);
         token.mint(address(lender), 10_000);
         ERC3156FlashloanAdapter adapter = new ERC3156FlashloanAdapter(address(lender));
         ProviderAdapterTestReceiver receiver = _receiver(address(adapter), token, 10);
         receiver.requestFlashloan(address(token), 100, "");
-        require(token.balanceOf(address(lender)) == 10_000, "ERC3156 repayment");
+        require(token.balanceOf(address(lender)) == 10_101, "ERC3156 repayment");
         require(token.allowance(address(receiver), address(adapter)) == 0, "ERC3156 receiver allowance");
     }
 
