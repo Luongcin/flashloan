@@ -6,7 +6,7 @@ import { readOpStackL1DataFee } from "../dist/services/scanner/src/l2-data-fee.j
 const HASH="0x"+"a".repeat(64);
 const ORACLE="0x420000000000000000000000000000000000000F";
 const CALLDATA="0x12345678";
-function rpcFetch({chain="0xa",code="0x60016000",fee="0x"+"0".repeat(63)+"64",changeHash=false}={}) {
+function rpcFetch({chain="0xa",code="0x60016000",fee="0x"+"0".repeat(62)+"64",changeHash=false}={}) {
  let blockReads=0; const calls=[];
  const fetchImpl=async (_url,init)=>{
   const req=JSON.parse(init.body); calls.push(req);
