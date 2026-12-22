@@ -2,15 +2,22 @@ import type { Address, Hex } from "../../../packages/domain/src/index.js";
 import { ReadOnlyRpcClient } from "./rpc-client.js";
 
 const GET_RESERVES_LIST = "0xd1946dbc" as Hex;
+const GET_CONFIGURATION = "0xc44b11f7" as Hex;
 const FLASHLOAN_PREMIUM_TOTAL = "0x074b2e43" as Hex;
 const ERC20_BALANCE_OF = "0x70a08231" as Hex;
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 const MAX_RESERVES = 128;
 
+export type AaveReserveEligibility = "preflight_candidate" | "not_eligible";
 export interface AaveReserveLiquidity {
   asset: Address;
   poolUnderlyingBalance: bigint;
-  flashloanEnabled: "not_checked";
+  configuration: bigint;
+  active: boolean;
+  frozen: boolean;
+  paused: boolean;
+  flashloanEnabled: boolean;
+  eligibility: AaveReserveEligibility;
 }
 export interface AaveReserveSnapshot {
   poolAddress: Address;
@@ -55,8 +62,15 @@ function decodeReserves(data: Hex): Address[] {
   }
   return reserves;
 }
+function decodeConfiguration(data: Hex): bigint {
+  // getConfiguration(address) returns a single static tuple containing uint256 data.
+  return decodeUint(data, "getConfiguration(address)");
+}
+function bit(value: bigint, offset: bigint): boolean {
+  return ((value >> offset) & 1n) === 1n;
+}
 
-/** Read-only reserve list, current Pool premium and underlying balances at one pinned block. */
+/** Read-only Aave reserve screening at one pinned block. A candidate is not an execution guarantee. */
 export async function readAaveV3Reserves(args: {
   client: ReadOnlyRpcClient;
   poolAddress: Address;
@@ -75,16 +89,22 @@ export async function readAaveV3Reserves(args: {
   const flashloanPremiumBps = decodeUint(premiumData, "FLASHLOAN_PREMIUM_TOTAL");
   if (flashloanPremiumBps > 10_000n) throw new Error("Aave flashloan premium exceeds 10000 bps sanity bound");
   const reserves = await Promise.all(assets.map(async asset => {
-    const data = await args.client.ethCall(
-      asset,
-      `${ERC20_BALANCE_OF}${args.poolAddress.slice(2).toLowerCase().padStart(64, "0")}` as Hex,
-      args.blockNumber
-    );
-    return {
-      asset,
-      poolUnderlyingBalance: decodeUint(data, "ERC-20 balanceOf(Pool)"),
-      flashloanEnabled: "not_checked" as const
-    };
+    const assetArg = asset.slice(2).toLowerCase().padStart(64, "0");
+    const poolArg = args.poolAddress.slice(2).toLowerCase().padStart(64, "0");
+    const [balanceData, configurationData] = await Promise.all([
+      args.client.ethCall(asset, `${ERC20_BALANCE_OF}${poolArg}` as Hex, args.blockNumber),
+      args.client.ethCall(args.poolAddress, `${GET_CONFIGURATION}${assetArg}` as Hex, args.blockNumber)
+    ]);
+    const poolUnderlyingBalance = decodeUint(balanceData, "ERC-20 balanceOf(Pool)");
+    const configuration = decodeConfiguration(configurationData);
+    const active = bit(configuration, 56n);
+    const frozen = bit(configuration, 57n);
+    const paused = bit(configuration, 60n);
+    const flashloanEnabled = bit(configuration, 63n);
+    const eligibility = active && !paused && flashloanEnabled && poolUnderlyingBalance > 0n
+      ? "preflight_candidate" as const
+      : "not_eligible" as const;
+    return { asset, poolUnderlyingBalance, configuration, active, frozen, paused, flashloanEnabled, eligibility };
   }));
   return {
     poolAddress: args.poolAddress,
@@ -93,10 +113,10 @@ export async function readAaveV3Reserves(args: {
     flashloanPremiumBps,
     reserves,
     limitations: [
-      "Underlying token balance at the Pool is a liquidity indicator, not a guaranteed borrowable amount.",
-      "Per-reserve flashloan-enabled configuration bit has not been checked; do not infer eligibility from balance.",
-      "Token transfer restrictions, reserve pause/state, amount limits, and execution-time changes are not tested.",
-      "No transaction was signed or submitted."
+      "preflight_candidate is only a preliminary screen, not proof that a requested amount can be borrowed or a flashloan will succeed.",
+      "Underlying token balance is an indicator only; token transfer restrictions, reserve-specific validation and execution-time state can still cause failure.",
+      "Frozen status is reported separately; the flashloan gate uses active, paused and flashloan-enabled bits.",
+      "All reads are pinned to one block; no transaction was signed or submitted."
     ]
   };
 }
