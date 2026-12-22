@@ -113,10 +113,10 @@ contract UniswapV2FlashSwapAdapterTest {
     }
 
     function testRejectsUnregisteredAsset() external {
-        (,,,UniswapV2FlashSwapAdapter adapter,)=_setup();
+        (,,,,UniV2TestReceiver receiver)=_setup();
         UniV2TestToken other=new UniV2TestToken();
-        (bool ok,)=address(adapter).call(abi.encodeWithSelector(
-            adapter.flashLoan.selector,address(this),address(other),100,bytes("")
+        (bool ok,)=address(receiver).call(abi.encodeWithSelector(
+            receiver.requestLoan.selector,address(other),100,bytes("")
         ));
         require(!ok,"unregistered asset");
     }
