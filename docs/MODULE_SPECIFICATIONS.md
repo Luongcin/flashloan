@@ -90,3 +90,8 @@ Discovery requires an explicit chain-specific factory address, source label, and
 ### Factory-to-market pipeline
 
 `scanFactoryAndMarket` composes the factory discovery and market snapshot stages. It first discovers and verifies pairs against the configured factory at a bounded historical range, registers accepted pools in a fresh in-memory `PoolRegistry`, then invokes `collectLiveMarketSnapshot` using the same read-only RPC client. The market snapshot pins its own current block for pool reserves and token metadata, builds the market graph, and discovers bounded cycles. The output keeps factory-discovery provenance separate from current market observations. The CLI `scan:factories` now reports both discovery and market results. This pipeline is not a persistent global pool index: each run starts with a fresh registry and only includes pairs discovered in the requested range. It also does not calculate executable arbitrage profitability, include V3 concentrated-liquidity pools, or authorize transactions.
+
+
+## Same-block provider quote enforcement
+
+Provider quote readers accept an optional pinned block number. The selected-provider scan can now receive the market snapshot's `blockNumber` and `blockHash`; every provider read is made at that exact block and the returned block number/hash are checked before a quote is accepted. This prevents comparing a DEX route from one block with lender liquidity or fees from another. If the endpoint cannot serve the requested historical block, the provider result is reported as a read failure rather than silently falling back to latest. The scan remains read-only and `executionEnabled: false`.
