@@ -71,3 +71,10 @@ This layer is a configuration and compatibility gate. It does not discover addre
 - Enforces an allowlisted chain, minimum net profit, maximum input amount, maximum gas cost, maximum slippage, and maximum route hops.
 - Missing provenance, fixture data, invalid policy bounds, or future quote timestamps cause rejection.
 - Approval is a policy assessment only. It is not transaction authorization, simulation evidence, or permission to use mainnet capital.
+
+
+## Live market snapshot collector
+
+The scanner now has a read-only market snapshot orchestrator for explicitly registered Uniswap-V2-compatible pools. It verifies the RPC chain, captures one latest block header, pins all pool reserve/token-address and ERC-20 metadata reads to that block number, and checks the block hash again after collection to detect a reorg. Pool/token failures are isolated and returned as structured failure records; graph construction still excludes missing or mismatched metadata.
+
+The collector then builds a same-block directed market graph and enumerates bounded simple cycles. Cycle discovery is topology only, not a profitability claim. The current collector does not discover arbitrary pool addresses, does not support concentrated-liquidity V3 state, and does not yet provide verified per-pool fee configuration, gas conversion, or provider-specific quote orchestration. Only operator-registered V2-compatible pools are read.
