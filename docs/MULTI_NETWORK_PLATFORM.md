@@ -22,6 +22,16 @@ The current scanner and quote adapter support operator-registered V2-compatible 
 - **StrategyConfig:** strategy ID, supported DEX protocol families, flashloan requirement, hop limit, mode and enabled flag.
 - **PlatformConfig:** the explicit operator allowlist joining the above records.
 
+## Multi-chain runtime coordinator
+
+`services/scanner/src/multi-chain-coordinator.ts` probes every configured network with bounded concurrency and per-chain failure isolation. It verifies:
+- RPC `eth_chainId` equals the expected registry chain ID;
+- a non-negative block height is returned;
+- the exact block header can be fetched at that height;
+- the returned block number and 32-byte block hash are well formed.
+
+The coordinator returns per-chain health and pinned block identity without exposing RPC URLs. One failed endpoint does not prevent other networks from being checked. This is a health/provenance probe, not proof of pool liquidity or profitable opportunities.
+
 ## Strategy families
 
 | Strategy | First platform support | Required qualification |
