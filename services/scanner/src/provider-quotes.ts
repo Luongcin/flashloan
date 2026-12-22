@@ -69,6 +69,7 @@ export interface LiveProviderQuote {
   liquidityHolder: Address;
   source: "pinned_block_eth_call";
   executionEligible: false;
+  providerLive?: boolean;
 }
 
 /** Reads Aave/Spark reserve flags, current premium, aToken and underlying aToken balance at one block. */
