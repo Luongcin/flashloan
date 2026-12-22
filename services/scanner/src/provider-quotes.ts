@@ -136,9 +136,10 @@ async function quoteErc3156AtBlock(
 /** Live quote for a concrete ERC-3156 lender, not a generic registry singleton. */
 export async function quoteErc3156Lender(
   lender: Address, chainId: number, asset: Address, amount: bigint, rpc: ReadOnlyRpcClient,
+  pinnedBlock?: bigint,
 ): Promise<LiveProviderQuote> {
   if (!ADDRESS_RE.test(lender) || !ADDRESS_RE.test(asset) || amount <= 0n) throw new TypeError("Invalid ERC-3156 quote request");
-  const block = await rpc.getBlockNumber();
+  const block = pinnedBlock ?? await rpc.getBlockNumber();
   if (await rpc.getChainId() !== chainId) throw new Error("RPC chain does not match ERC-3156 lender chain");
   if (await rpc.getCode(lender, block) === "0x") throw new Error("ERC-3156 lender has no bytecode");
   return quoteErc3156AtBlock(lender, chainId, asset, amount, rpc, block, "erc3156_generic");
@@ -147,11 +148,12 @@ export async function quoteErc3156Lender(
 /** Maker DssFlash adds DAI-only and Vat-live checks on top of its ERC-3156 interface. */
 export async function quoteMakerDssFlash(
   deployment: ProviderDeploymentRecord, asset: Address, amount: bigint, rpc: ReadOnlyRpcClient,
+  pinnedBlock?: bigint,
 ): Promise<LiveProviderQuote> {
   if (deployment.protocol !== "maker_dss_flash" || amount <= 0n || !ADDRESS_RE.test(asset)) {
     throw new TypeError("Invalid Maker DssFlash quote request");
   }
-  const block = await rpc.getBlockNumber();
+  const block = pinnedBlock ?? await rpc.getBlockNumber();
   if (await rpc.getChainId() !== deployment.chainId) throw new Error("RPC chain does not match Maker DssFlash deployment");
   if (await rpc.getCode(deployment.address, block) === "0x") throw new Error("Maker DssFlash has no bytecode");
   const [daiResult, vatResult] = await Promise.all([
@@ -175,7 +177,7 @@ export async function resolveUniswapV2Pair(
   if (deployment.protocol !== "uniswap_v2_flash_swap" || !ADDRESS_RE.test(tokenA) || !ADDRESS_RE.test(tokenB) || tokenA.toLowerCase() === tokenB.toLowerCase()) {
     throw new TypeError("Invalid Uniswap V2 pair request");
   }
-  const block = await rpc.getBlockNumber();
+  const block = pinnedBlock ?? await rpc.getBlockNumber();
   if (await rpc.getChainId() !== deployment.chainId) throw new Error("RPC chain does not match Uniswap factory chain");
   if (await rpc.getCode(deployment.address, block) === "0x") throw new Error("Uniswap V2 factory has no bytecode");
   const result = await rpc.ethCall(deployment.address, `${SELECTOR.uniswapV2GetPair}${addressWord(tokenA)}${addressWord(tokenB)}` as Hex, block);
@@ -188,12 +190,13 @@ export async function resolveUniswapV2Pair(
 /** Protocol-aware read-only quote for the currently supported deployments. */
 export async function readLiveProviderQuote(
   deployment: ProviderDeploymentRecord, asset: Address, amount: bigint, rpc: ReadOnlyRpcClient,
+  pinnedBlock?: bigint,
 ): Promise<LiveProviderQuote> {
   if (!ADDRESS_RE.test(asset) || amount <= 0n) throw new TypeError("Invalid provider quote request");
-  const block = await rpc.getBlockNumber();
+  const block = pinnedBlock ?? await rpc.getBlockNumber();
   if (await rpc.getChainId() !== deployment.chainId) throw new Error("RPC chain does not match provider deployment");
   if (deployment.protocol === "maker_dss_flash") {
-    return quoteMakerDssFlash(deployment, asset, amount, rpc);
+    return quoteMakerDssFlash(deployment, asset, amount, rpc, pinnedBlock);
   }
   if (deployment.protocol === "aave_v3" || deployment.protocol === "spark_lend") {
     return quoteAaveFamily(deployment, asset, amount, rpc, block);
