@@ -366,7 +366,7 @@ contract MorphoBlueAdapterTest {
     }
 
     function testMorphoAdapterRejectsPoolThatSkipsCallback() external {
-        (MockFlashloanToken token, MockMorphoBlue morpho, MorphoBlueFlashloanAdapter, AaveTestReceiver receiver) = _setup();
+        (MockFlashloanToken token, MockMorphoBlue morpho, MorphoBlueFlashloanAdapter adapter, AaveTestReceiver receiver) = _setup();
         morpho.setCallbackModes(true, false);
         (bool ok,) = address(receiver).call(
             abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
