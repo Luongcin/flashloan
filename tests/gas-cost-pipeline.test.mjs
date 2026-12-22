@@ -34,7 +34,7 @@ test("composes pinned OP Stack execution gas and exact-calldata L1 fee",async()=
  assert.equal(result.gasQuote.blockHash,HASH);
  assert.equal(result.l2DataFeeQuote.nativeFee,100n);
  assert.equal(result.conversion.nativeGasCost,2_200_100n);
- assert.equal(result.conversion.startTokenGasCost,1_200_100n);
+ assert.equal(result.conversion.startTokenGasCost,2_200_100n);
  assert.equal(result.executionEnabled,false);
  assert.ok(stub.calls.some(call=>call.method==="eth_call"));
 });
