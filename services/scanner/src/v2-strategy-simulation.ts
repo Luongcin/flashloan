@@ -15,6 +15,7 @@ export interface V2FlashloanStrategySimulationRequest {
   amount: bigint;
   blockNumber: bigint;
   steps: readonly V2StrategySwapStep[];
+  deadline?: bigint;
   rpc: ReadOnlyRpcClient;
   now?: () => number;
 }
