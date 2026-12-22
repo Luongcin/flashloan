@@ -6,6 +6,7 @@ import type { V2RouterPoolVerification } from "./v2-router-registry.js";
 export type ProviderCallbackFamily =
   | "aave_execute_operation"
   | "balancer_receive_flash_loan"
+  | "balancer_v3_unlock_callback"
   | "morpho_on_flash_loan"
   | "erc3156_on_flash_loan"
   | "uniswap_v2_call";
@@ -51,7 +52,7 @@ const CALLBACK_BY_PROTOCOL: Partial<Record<FlashloanProtocol, ProviderCallbackFa
   aave_v3: "aave_execute_operation",
   spark_lend: "aave_execute_operation",
   balancer_v2: "balancer_receive_flash_loan",
-  balancer_v3: "balancer_receive_flash_loan",
+  balancer_v3: "balancer_v3_unlock_callback",
   morpho_blue: "morpho_on_flash_loan",
   maker_dss_flash: "erc3156_on_flash_loan",
   erc3156_generic: "erc3156_on_flash_loan",
