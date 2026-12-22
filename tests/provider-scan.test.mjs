@@ -16,7 +16,7 @@ test("website provider selection drives a live read-only scan and reports unregi
         ok: true,
         json: async () => ({
           mode: "manual",
-          selectedIds: ["morpho_blue", "uniswap_v2_flash_swap", "maker_dss_flash", "erc3156_generic"]
+          selectedIds: ["morpho_blue", "uniswap_v2_flash_swap", "erc3156_generic"]
         })
       };
     }
@@ -51,7 +51,7 @@ test("website provider selection drives a live read-only scan and reports unregi
   assert.equal(result.quotes.find(x => x.protocol === "morpho_blue")?.status, "quoted");
   assert.equal(result.quotes.find(x => x.protocol === "morpho_blue")?.quote.liquidity, TOKEN_BALANCE);
   assert.equal(result.quotes.find(x => x.protocol === "uniswap_v2_flash_swap")?.status, "not_applicable");
-  assert.deepEqual(result.selectedProtocolsWithoutDeployment, ["maker_dss_flash", "erc3156_generic"]);
+  assert.deepEqual(result.selectedProtocolsWithoutDeployment, ["erc3156_generic"]);
   assert.equal(result.executionEnabled, false);
   assert.ok(calls.includes("eth_call"));
 });
