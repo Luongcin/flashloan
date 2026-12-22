@@ -6,6 +6,7 @@ import { listProviderAdapterBindings, type ProviderAdapterBinding } from "./prov
 import { readLiveProviderQuote, type LiveProviderQuote } from "./provider-quotes.js";
 import { filterProvidersBySelection, loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
 import { ReadOnlyRpcClient } from "./rpc-client.js";
+import { verifyAdapterDeployment, type AdapterDeploymentVerificationRequest, type AdapterDeploymentVerificationResult } from "./adapter-deployment-verifier.js";
 import { PoolRegistry } from "./pool-registry.js";
 import { collectLiveMarketSnapshot, type LiveMarketSnapshot } from "./market-snapshot.js";
 import { discoverV2FactoryPairs, type FactoryDiscoveryConfig, type FactoryDiscoveryResult } from "./factory-discovery.js";
@@ -81,6 +82,20 @@ export type ProviderScanItem =
   | { deploymentId: string; protocol: FlashloanProtocol; status: "quoted"; quote: LiveProviderQuote }
   | { deploymentId: string; protocol: FlashloanProtocol; status: "not_applicable"; reason: string }
   | { deploymentId: string; protocol: FlashloanProtocol; status: "read_failed"; reason: string };
+
+/** Verify an operator-supplied adapter deployment against one pinned RPC block. */
+export async function verifyConfiguredAdapterDeployment(
+  request: AdapterDeploymentVerificationRequest,
+  env: Readonly<Record<string, string | undefined>>,
+  fetchImpl?: typeof fetch,
+): Promise<AdapterDeploymentVerificationResult> {
+  const chain = CHAIN_REGISTRY.find((item) => item.chainId === request.chainId);
+  if (!chain) throw new Error(`Unsupported chain ID: ${request.chainId}`);
+  const url = resolveConfiguredRpc(request.chainId, env);
+  if (!url) throw new Error(`RPC is not configured for ${chain.name}`);
+  const rpc = new ReadOnlyRpcClient({ url, ...(fetchImpl ? { fetchImpl } : {}) });
+  return verifyAdapterDeployment(request, rpc);
+}
 
 /** Return chain-specific provider-to-adapter capability bindings for the Control Center. */
 export function getProviderAdapterCandidates(chainId: number): readonly ProviderAdapterBinding[] {
