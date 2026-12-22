@@ -307,3 +307,87 @@ contract AaveV3AdapterTest {
         require(!ok, "unsolicited callback accepted");
     }
 }
+
+
+contract MockMorphoBlue is IMorphoFlashLoan, IMorphoFlashLoanCallback {
+    MockFlashloanToken public immutable token;
+    bool public skipCallback;
+    bool public duplicateCallback;
+
+    constructor(address token_) {
+        token = MockFlashloanToken(token_);
+    }
+
+    function setCallbackModes(bool skip_, bool duplicate_) external {
+        skipCallback = skip_;
+        duplicateCallback = duplicate_;
+    }
+
+    function flashLoan(address asset, uint256 assets, bytes calldata data) external override {
+        require(asset == address(token), "asset");
+        require(token.transfer(msg.sender, assets), "send");
+        if (skipCallback) return;
+        IMorphoFlashLoanCallback(msg.sender).onMorphoFlashLoan(assets, data);
+        if (duplicateCallback) {
+            IMorphoFlashLoanCallback(msg.sender).onMorphoFlashLoan(assets, data);
+        }
+        require(token.transferFrom(msg.sender, address(this), assets), "repayment");
+    }
+
+    function onMorphoFlashLoan(uint256, bytes calldata) external pure override {
+        revert("not borrower");
+    }
+}
+
+contract MorphoBlueAdapterTest {
+    function _setup() internal returns (
+        MockFlashloanToken token,
+        MockMorphoBlue morpho,
+        MorphoBlueFlashloanAdapter adapter,
+        AaveTestReceiver receiver
+    ) {
+        token = new MockFlashloanToken();
+        morpho = new MockMorphoBlue(address(token));
+        token.mint(address(morpho), 1_000);
+        adapter = new MorphoBlueFlashloanAdapter(address(morpho));
+        receiver = new AaveTestReceiver(address(adapter), address(token), address(this));
+        receiver.setAssetPolicy(address(token), true, 1_000_000);
+        receiver.setPremiumCap(address(token), 0);
+    }
+
+    function testMorphoAdapterCompletesZeroFeeFlashloan() external {
+        (MockFlashloanToken token, MockMorphoBlue morpho, MorphoBlueFlashloanAdapter adapter, AaveTestReceiver receiver) = _setup();
+        receiver.requestFlashloan(address(token), 100, "");
+
+        require(token.balanceOf(address(morpho)) == 1_000, "Morpho principal not repaid");
+        require(token.balanceOf(address(receiver)) == 0, "receiver dust");
+        require(token.allowance(address(receiver), address(adapter)) == 0, "receiver allowance remains");
+        require(token.allowance(address(adapter), address(morpho)) == 0, "Morpho allowance remains");
+    }
+
+    function testMorphoAdapterRejectsPoolThatSkipsCallback() external {
+        (MockFlashloanToken token, MockMorphoBlue morpho, MorphoBlueFlashloanAdapter, AaveTestReceiver receiver) = _setup();
+        morpho.setCallbackModes(true, false);
+        (bool ok,) = address(receiver).call(
+            abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
+        );
+        require(!ok, "missing Morpho callback accepted");
+    }
+
+    function testMorphoAdapterRejectsDuplicateCallback() external {
+        (MockFlashloanToken token, MockMorphoBlue morpho, MorphoBlueFlashloanAdapter, AaveTestReceiver receiver) = _setup();
+        morpho.setCallbackModes(false, true);
+        (bool ok,) = address(receiver).call(
+            abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
+        );
+        require(!ok, "duplicate Morpho callback accepted");
+    }
+
+    function testMorphoAdapterRejectsUnsolicitedCallback() external {
+        (MockFlashloanToken token,, MorphoBlueFlashloanAdapter adapter,) = _setup();
+        (bool ok,) = address(adapter).call(
+            abi.encodeCall(adapter.onMorphoFlashLoan, (uint256(1), bytes("")))
+        );
+        require(!ok, "unsolicited Morpho callback accepted");
+    }
+}
