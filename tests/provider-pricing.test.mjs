@@ -7,7 +7,7 @@ const edge=(pool,from,to,rin,rout)=>({chainId:1,pool:a(pool),tokenIn:a(from),tok
 const cycle={chainId:1,startToken:a(1),edges:[edge(11,1,2,1_000_000,2_000_000),edge(12,2,1,2_000_000,1_100_000)],blockNumber:50n,blockHash:hash};
 const providerQuote={
  deploymentId:"aave-v3-1",chainId:1,protocol:"aave_v3",asset:a(1),amount:10_000n,
- blockNumber:50n,liquidity:500_000n,feeAmount:7n,feeModel:"pool_premium_bps",
+ blockNumber:50n,blockHash:hash,liquidity:500_000n,feeAmount:7n,feeModel:"pool_premium_bps",
  reserveActive:true,reservePaused:false,flashLoanEnabled:true,resolvedPool:a(90),
  liquidityHolder:a(91),source:"pinned_block_eth_call",executionEligible:false
 };
