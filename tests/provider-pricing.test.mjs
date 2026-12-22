@@ -39,3 +39,20 @@ test("rejects unavailable fee rather than pricing with a fallback",()=>{
  assert.equal(result.status,"rejected");
  if(result.status==="rejected")assert.ok(result.reasonCodes.includes("PROVIDER_FEE_UNAVAILABLE"));
 });
+
+test("rejects missing, duplicate, and unrelated pool fee configurations",()=>{
+ const missing=priceCycleWithProvider({...base,poolFees:[{pool:a(11),feeBps:30}]});
+ assert.equal(missing.status,"rejected");
+ if(missing.status==="rejected")assert.ok(missing.reasonCodes.includes("POOL_FEE_CONFIGURATION_MISSING"));
+ const duplicate=priceCycleWithProvider({...base,poolFees:[...base.poolFees,{pool:a(11),feeBps:25}]});
+ assert.equal(duplicate.status,"rejected");
+ if(duplicate.status==="rejected")assert.ok(duplicate.reasonCodes.includes("DUPLICATE_POOL_FEE_CONFIGURATION"));
+ const unrelated=priceCycleWithProvider({...base,poolFees:[{pool:a(11),feeBps:30},{pool:a(12),feeBps:30},{pool:a(13),feeBps:30}]});
+ assert.equal(unrelated.status,"rejected");
+ if(unrelated.status==="rejected")assert.ok(unrelated.reasonCodes.includes("POOL_FEE_CONFIGURATION_NOT_IN_ROUTE"));
+});
+test("rejects malformed pool fee instead of throwing or guessing",()=>{
+ const result=priceCycleWithProvider({...base,poolFees:[{pool:a(11),feeBps:30},{pool:a(12),feeBps:10001}]});
+ assert.equal(result.status,"rejected");
+ if(result.status==="rejected")assert.ok(result.reasonCodes.some(code=>code.startsWith("QUOTE_REJECTED:")));
+});
