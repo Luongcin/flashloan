@@ -76,7 +76,7 @@ export function assessProviderRouterCompatibility(
 
   if (!callback) reasons.push("PROVIDER_CALLBACK_FAMILY_UNKNOWN");
   if (quote.protocol !== request.protocol) reasons.push("QUOTE_PROVIDER_MISMATCH");
-  if (quote.chainId !== request.chainId || quote.chainId !== quote.chainId) reasons.push("PROVIDER_CHAIN_MISMATCH");
+  if (quote.chainId !== request.chainId) reasons.push("PROVIDER_CHAIN_MISMATCH");
   if (!same(quote.asset, request.asset)) reasons.push("PROVIDER_ASSET_MISMATCH");
   if (quote.amount !== request.amount || request.amount <= 0n) reasons.push("PROVIDER_AMOUNT_MISMATCH");
   if (!same(quote.liquidityHolder, request.providerAddress) &&
@@ -92,7 +92,7 @@ export function assessProviderRouterCompatibility(
       if (evidence.chainId !== request.chainId) reasons.push("ROUTER_CHAIN_MISMATCH");
       if (evidence.blockNumber !== quote.blockNumber ||
           !same(evidence.blockHash, quote.blockHash)) reasons.push("PROVIDER_ROUTER_BLOCK_MISMATCH");
-      if (!same(evidence.router, evidence.router) || evidence.executionEligible !== false) {
+      if (evidence.executionEligible !== false || !evidence.routerHasCode || !evidence.factoryHasCode || !evidence.poolHasCode || !evidence.routerFactoryMatches || !evidence.factoryPairMatches) {
         reasons.push("ROUTER_EVIDENCE_INVALID");
       }
     }
