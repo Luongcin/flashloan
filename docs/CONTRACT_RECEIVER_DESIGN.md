@@ -275,3 +275,30 @@ callbacks, receiver rejection, and immutable one-time configuration. These
 mock tests do not establish compatibility with a live factory/pair deployment,
 real token behavior, or fork execution. The adapter is experimental, unaudited,
 and execution-disabled.
+
+
+## Generic ERC-3156 normalized provider adapter (experimental)
+
+`contracts/src/adapters/ERC3156ProviderAdapter.sol` implements the standard
+ERC-3156 lender interface using an operator-supplied lender address. It queries
+`maxFlashLoan(token)` and `flashFee(token, amount)` before requesting a loan,
+then requires the callback fee to equal that pinned in-transaction quote. It
+authenticates the lender, adapter initiator, active request, exact token and
+amount, and one-shot callback; checks the ERC-3156 magic return value; forwards
+principal to the one-time owner-bound normalized receiver; and grants the lender
+an exact temporary repayment allowance after pulling principal plus fee from
+the receiver.
+
+The owner binds one receiver exactly once after deployment. The adapter does not
+discover lenders, infer a provider from a protocol label, or hardcode any lender
+address. A deployment must first verify that the concrete lender implements the
+standard ERC-3156 ABI and callback/repayment semantics on the target chain.
+Maker/Sky DssFlash retains its separate adapter because its deployed interface
+and operational verification must be treated independently.
+
+`contracts/test/ERC3156ProviderAdapter.t.sol` adds local mock tests for callback
+and exact repayment, unauthorized requests, receiver rebinding, fee-cap
+rejection by the normalized receiver, callback rejection, spoofed callback, and
+a lender returning false. These are mock-only tests. They do not attest a live
+lender, token behavior, chain deployment, or fork execution. The adapter is
+experimental, unaudited, single-asset, single-receiver, and execution-disabled.
