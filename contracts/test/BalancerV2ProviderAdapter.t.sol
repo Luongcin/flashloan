@@ -60,7 +60,7 @@ contract BalancerV2ProviderAdapterTest {
   require(!ok,"rebound");
  }
  function testRejectsFeeAboveCap() external {
-  (BalancerTestToken t,,BalancerV2ProviderAdapter a,)=setup(11);
+  (BalancerTestToken t,,,BalancerTestReceiver r)=setup(11);
   (bool ok,)=address(r).call(abi.encodeWithSelector(r.requestLoan.selector,address(t),100,bytes("")));
   require(!ok,"fee cap bypass");
  }
