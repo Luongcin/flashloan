@@ -9,6 +9,7 @@ import { ReadOnlyRpcClient } from "./rpc-client.js";
 export interface PinnedGasCostResult {
   gasQuote: GasOracleQuote;
   l2DataFeeQuote?: L2DataFeeQuote;
+  arbitrumGasComponents?: ArbitrumGasComponentsQuote;
   conversion: GasCostConversion;
   executionEnabled: false;
 }
@@ -23,6 +24,7 @@ export async function readAndConvertPinnedGasCost(args: {
   blockNumber: bigint;
   gasUsed: bigint;
   transactionCalldata?: Hex;
+  transactionTo?: Address;
   wrappedNative: Address;
   wrappedNativeDecimals: number;
   startToken: Address;
@@ -33,7 +35,6 @@ export async function readAndConvertPinnedGasCost(args: {
   rpc: ReadOnlyRpcClient;
   now?: () => number;
 }): Promise<PinnedGasCostResult> {
-  if (args.chainId === 42161) throw new Error("ARBITRUM_GAS_COMPONENTS_READER_REQUIRED");
   const gasQuote = await readPinnedGasQuote({
     chainId: args.chainId,
     blockNumber: args.blockNumber,
@@ -41,6 +42,20 @@ export async function readAndConvertPinnedGasCost(args: {
     ...(args.now ? { now: args.now } : {}),
   });
   let l2DataFeeQuote: L2DataFeeQuote | undefined;
+  let arbitrumGasComponents: ArbitrumGasComponentsQuote | undefined;
+  if (args.chainId === 42161) {
+    if (!args.transactionTo || !args.transactionCalldata) throw new Error("EXACT_ARBITRUM_TRANSACTION_REQUIRED");
+    arbitrumGasComponents = await readArbitrumGasComponents({
+      chainId: args.chainId,
+      blockNumber: args.blockNumber,
+      transactionTo: args.transactionTo,
+      transactionCalldata: args.transactionCalldata,
+      rpc: args.rpc,
+    });
+    if (arbitrumGasComponents.blockHash.toLowerCase() !== gasQuote.blockHash.toLowerCase()) {
+      throw new Error("GAS_AND_ARBITRUM_COMPONENTS_BLOCK_HASH_MISMATCH");
+    }
+  }
   if (args.chainId === 10 || args.chainId === 8453) {
     if (!args.transactionCalldata) throw new Error("EXACT_TRANSACTION_CALLDATA_REQUIRED_FOR_OP_STACK_FEE");
     l2DataFeeQuote = await readOpStackL1DataFee({
@@ -55,7 +70,7 @@ export async function readAndConvertPinnedGasCost(args: {
   }
   const conversion = convertNativeGasCost({
     gasQuote,
-    gasUsed: args.gasUsed,
+    gasUsed: arbitrumGasComponents?.gasEstimateForL2 ?? args.gasUsed,
     wrappedNative: args.wrappedNative,
     wrappedNativeDecimals: args.wrappedNativeDecimals,
     startToken: args.startToken,
@@ -64,6 +79,7 @@ export async function readAndConvertPinnedGasCost(args: {
     poolFees: args.poolFees,
     slippageBps: args.slippageBps,
     ...(l2DataFeeQuote ? { l2DataFeeQuote } : {}),
+    ...(arbitrumGasComponents ? { arbitrumGasComponents } : {}),
   });
   return {
     gasQuote,
