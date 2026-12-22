@@ -78,7 +78,9 @@ async function quoteAaveFamily(
   deployment: ProviderDeploymentRecord, asset: Address, amount: bigint,
   rpc: ReadOnlyRpcClient, block: bigint,
 ): Promise<LiveProviderQuote> {
-  const blockInfo = await rpc.getBlockByNumber(block);\n  if (!blockInfo) throw new Error("Pinned provider block is unavailable");\n  const providerCode = await rpc.getCode(deployment.address, block);
+  const blockInfo = await rpc.getBlockByNumber(block);
+  if (!blockInfo) throw new Error("Pinned provider block is unavailable");
+  const providerCode = await rpc.getCode(deployment.address, block);
   if (providerCode === "0x") throw new Error("PoolAddressesProvider has no bytecode");
   const poolResult = await rpc.ethCall(deployment.address, SELECTOR.getPool, block);
   const pool = decodeAddressWord(poolResult);
@@ -114,7 +116,9 @@ async function quoteErc3156AtBlock(
   lender: Address, chainId: number, asset: Address, amount: bigint,
   rpc: ReadOnlyRpcClient, block: bigint, protocol: "erc3156_generic" | "maker_dss_flash",
 ): Promise<LiveProviderQuote> {
-  const blockInfo = await rpc.getBlockByNumber(block);\n  if (!blockInfo) throw new Error("Pinned lender block is unavailable");\n  const [maxResult, feeResult] = await Promise.all([
+  const blockInfo = await rpc.getBlockByNumber(block);
+  if (!blockInfo) throw new Error("Pinned lender block is unavailable");
+  const [maxResult, feeResult] = await Promise.all([
     rpc.ethCall(lender, `${SELECTOR.erc3156MaxFlashLoan}${addressWord(asset)}` as Hex, block),
     rpc.ethCall(lender, `${SELECTOR.erc3156FlashFee}${addressWord(asset)}${word(amount)}` as Hex, block),
   ]);
@@ -196,7 +200,9 @@ export async function readLiveProviderQuote(
   }
   if (deployment.protocol === "morpho_blue" || deployment.protocol === "balancer_v2" || deployment.protocol === "balancer_v3") {
     if (await rpc.getCode(deployment.address, block) === "0x") throw new Error("Provider contract has no bytecode at pinned block");
-    const blockInfo = await rpc.getBlockByNumber(block);\n    if (!blockInfo) throw new Error("Pinned provider block is unavailable");\n    const liquidity = await tokenBalance(rpc, asset, deployment.address, block);
+    const blockInfo = await rpc.getBlockByNumber(block);
+    if (!blockInfo) throw new Error("Pinned provider block is unavailable");
+    const liquidity = await tokenBalance(rpc, asset, deployment.address, block);
     if (deployment.protocol === "balancer_v2") {
       const feeResult = await rpc.ethCall(deployment.address, SELECTOR.balancerV2FlashFee, block);
       const feePercentage = decodeUint(feeResult);
