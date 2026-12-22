@@ -100,3 +100,10 @@ Provider quote readers accept an optional pinned block number. The selected-prov
 ## Opportunity pricing and provider pipeline hardening
 
 The provider pricing stage validates that every route pool has exactly one explicit fee configuration and that no unrelated pool fee is supplied. Missing, duplicate, unrelated, or invalid fee configurations are returned as structured pricing rejections; they are never silently defaulted and do not escape as unhandled exceptions. Per-hop constant-product output uses integer base-unit arithmetic. The exact lender fee must match the requested asset, amount, chain, and market block before pricing. A priced candidate still requires same-block live provenance and the provider risk gate before it can enter the research ranking. This stage does not perform gas-price conversion, transaction simulation, or execution.
+
+
+## Pinned Gas Oracle v1
+
+The scanner now includes `readPinnedGasQuote` in `services/scanner/src/gas-oracle.ts`. It verifies the RPC chain, reads the requested block header, obtains EIP-1559 base-fee and median priority-fee data through `eth_feeHistory` for that exact block, and checks the fee-history block reference before returning a quote bound to the block number and hash. Malformed responses, unsupported fee-history RPCs, chain mismatches, and block mismatches fail closed. The quote exposes base fee, priority fee, a conservative max-fee estimate, and a simple gas-price estimate in native chain units.
+
+This is intentionally not yet a start-token gas-cost conversion and is not wired into opportunity ranking. The Profit Engine requires gas cost in the start token's base units; converting native gas cost requires an independently verified same-chain price source, token decimals, quote direction, liquidity/slippage bounds, and matching block provenance. Until that conversion path exists, callers must not substitute the native gas quote into `gasCostInStartToken` or claim net profitability. L2-specific L1 data fees are also not modeled by this v1 reader. The component is read-only and always returns `executionEnabled: false`.
