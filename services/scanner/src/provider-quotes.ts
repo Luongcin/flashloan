@@ -10,7 +10,10 @@ const SELECTOR = {
   balancerV2FlashFee: "0xd877845c",
   erc3156MaxFlashLoan: "0x613255ab",
   erc3156FlashFee: "0xd9d98ce4",
-  uniswapV2GetPair: "0xe6a43905",\n  uniswapV2Token0: "0x0dfe1681",\n  uniswapV2Token1: "0xd21220a7",\n  uniswapV2GetReserves: "0x0902f1ac",
+  uniswapV2GetPair: "0xe6a43905",
+  uniswapV2Token0: "0x0dfe1681",
+  uniswapV2Token1: "0xd21220a7",
+  uniswapV2GetReserves: "0x0902f1ac",
 } as const;
 
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
