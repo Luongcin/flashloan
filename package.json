@@ -13,7 +13,8 @@
     "test": "npm run build && node --test tests/*.test.mjs",
     "check": "npm run typecheck && npm test && node --check apps/control-panel/server.mjs && node --check apps/control-panel/public/app.js",
     "probe:aave:ethereum": "npm run build && node --env-file=.env scripts/probe-aave-v3.mjs",
-    "control-panel": "node apps/control-panel/server.mjs"
+    "control-panel": "node apps/control-panel/server.mjs",
+    "scan:providers": "npm run build && node --env-file=.env scripts/scan-providers.mjs"
   },
   "devDependencies": {
     "typescript": "^5.9.3"
