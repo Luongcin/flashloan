@@ -12,7 +12,7 @@ Reviewed: 2026-12-22. Registry records below are addresses published by the offi
 | Morpho Blue | Listed | Listed | Listed | Listed | Listed | Listed | Listed |
 | SparkLend PoolAddressesProvider | Listed | — | — | — | — | — | — |
 | Uniswap V2 Factory | Listed | Listed | Listed | Listed | Listed | Listed | Listed |
-| Maker DssFlash | Not admitted | — | — | — | — | — | — |
+| Maker DssFlash | Listed | — | — | — | — | — | — |
 | ERC-3156 generic | Lender-specific | Lender-specific | Lender-specific | Lender-specific | Lender-specific | Lender-specific | Lender-specific |
 
 "Listed" means the official source publishes a deployment address. It does not assert that a particular asset is supported, enabled for flash borrowing, liquid, or safe to use. Balancer V3 on BNB and Polygon is deliberately absent because the active deployment files checked did not list a V3 Vault there. SparkLend is currently supported on Ethereum; the former Gnosis deployment is deprecated.
@@ -31,7 +31,7 @@ Reviewed: 2026-12-22. Registry records below are addresses published by the offi
 - Balancer V2/V3 entries are Vault addresses; their callbacks and accounting are different and remain separate adapters.
 - Morpho Blue entries are core protocol addresses; the token balance at the Morpho contract is the first liquidity bound, not a market-specific guarantee.
 - ERC-3156 is an interface standard, not a lender. Add one record per independently verified lender.
-- Maker DssFlash is not enabled in the catalog until the exact module address, chain, DAI token and ERC-3156 behavior are verified from a current official deployment source.
+- Maker DssFlash is registered only on Ethereum using the current `MCD_FLASH` address from the Sky spells address registry. Its live reader checks the DAI token, `Vat.live()`, `maxFlashLoan` and `flashFee` at one block. The legacy MCD_FLASH address is not selected.
 
 ## Primary upstream sources
 
@@ -39,7 +39,7 @@ Reviewed: 2026-12-22. Registry records below are addresses published by the offi
 - Aave PoolAddressesProvider behavior: https://aave.com/docs/aave-v3/smart-contracts/pool-addresses-provider
 - Balancer V2/V3 deployments: https://github.com/balancer/balancer-deployments
 - Morpho Blue addresses: https://docs.morpho.org/developers/contracts/addresses/
-- SparkLend supported networks and contracts: https://docs.spark.finance/products/sparklend
+- SparkLend address registry: https://github.com/sparkdotfi/spark-address-registry/blob/master/src/SparkLend.sol\n- SparkLend supported networks: https://docs.spark.finance/products/sparklend\n- Maker/Sky mainnet deployment registry: https://github.com/sky-ecosystem/spells-mainnet/blob/master/src/test/addresses_mainnet.sol\n- Maker DssFlash ERC-3156 source: https://github.com/sky-ecosystem/dss-flash/blob/master/src/flash.sol
 - Uniswap V2 factories: https://developers.uniswap.org/docs/protocols/v2/deployments
 
 ## Next qualification gates
@@ -49,7 +49,7 @@ Reviewed: 2026-12-22. Registry records below are addresses published by the offi
 3. Read Balancer V2 fee configuration and Vault custody balances; verify V3 unlock/settle behavior and custody balances.
 4. Check Morpho bytecode and live token balances; validate token decimals and transfer behavior.
 5. Resolve Uniswap V2 pairs from factories for each configured token pair; read reserves and actual token balances.
-6. Add Maker DssFlash only after verifying the exact module deployment; add ERC-3156 lenders one at a time.
+6. Maker DssFlash is registered on Ethereum; confirm its code, DAI token and Vat live state with the live reader. Add other ERC-3156 lenders one at a time.
 7. Fork-test each chain/protocol pair. A successful mock CI run is not a live protocol qualification.
 
 No mainnet transaction is submitted by these scanner modules. Execution remains disabled.
