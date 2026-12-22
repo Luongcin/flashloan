@@ -73,7 +73,7 @@ test("rejects disabled chains, assets, strategies and providers", () => {
   if (!result.ok) {
     assert.ok(result.reasonCodes.includes("CHAIN_DISABLED"));
     assert.ok(result.reasonCodes.includes("ASSET_DISABLED"));
-    assert.ok(result.reasonCodes.includes("FLASHLOAN_PROVIDER_DISABLED"));
+    assert.ok(result.reasonCodes.includes("FLASHLOAN_PROVIDER_SELECTION_PARTIALLY_INELIGIBLE"));
   }
 });
 
