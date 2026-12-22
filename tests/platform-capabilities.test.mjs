@@ -73,7 +73,7 @@ test("rejects disabled chains, assets, strategies and providers", () => {
   if (!result.ok) {
     assert.ok(result.reasonCodes.includes("CHAIN_DISABLED"));
     assert.ok(result.reasonCodes.includes("ASSET_DISABLED"));
-    assert.ok(result.reasonCodes.includes("FLASHLOAN_PROVIDER_SELECTION_PARTIALLY_INELIGIBLE"));
+    assert.ok(result.reasonCodes.includes("FLASHLOAN_PROVIDER_NOT_CONFIGURED_OR_ELIGIBLE"));
   }
 });
 
@@ -124,7 +124,7 @@ test("returns multiple eligible providers when no single provider is forced", ()
   const multi = { ...config, providers: [...config.providers, second] };
   const result = resolvePlatformCapability(multi, {
     chainId: 1, asset: A, strategy: "cross_dex",
-    providerIds: ["aave-eth", "morpho-eth"],
+    providerProtocols: ["aave_v3", "morpho_blue"],
     dexDeploymentIds: ["eth-v2-a"], requestedMode: "scan"
   });
   assert.equal(result.ok, true);
@@ -138,7 +138,7 @@ test("excludes unselected providers from multi-provider capability resolution", 
   };
   const result = resolvePlatformCapability({ ...config, providers: [...config.providers, second] }, {
     chainId: 1, asset: A, strategy: "cross_dex",
-    providerIds: ["morpho-eth"], dexDeploymentIds: ["eth-v2-a"], requestedMode: "scan"
+    providerProtocols: ["morpho_blue"], dexDeploymentIds: ["eth-v2-a"], requestedMode: "scan"
   });
   assert.equal(result.ok, true);
   if (result.ok) assert.deepEqual(result.providers.map(p => p.id), ["morpho-eth"]);
