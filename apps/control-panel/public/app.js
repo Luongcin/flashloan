@@ -16,13 +16,13 @@ document.querySelectorAll("[data-view]").forEach(a=>a.addEventListener("click",(
 
 const providerCatalog=[
 {id:"aave_v3",name:"Aave V3",kind:"Lending Pool",fee:"Phí premium đọc trực tiếp từ Pool",liquidity:"Reserve balance + reserve flags",callback:"executeOperation",adapter:"Adapter có trong repo · cần fork test",ready:"code"},
-{id:"balancer_v2",name:"Balancer V2",kind:"Vault flash loan",fee:"Đọc flash-loan fee của Vault",liquidity:"Vault token balance",callback:"receiveFlashLoan",adapter:"Chưa có adapter riêng",ready:"catalog"},
-{id:"balancer_v3",name:"Balancer V3",kind:"Vault unlock / settle",fee:"Miễn phí theo thiết kế; vẫn phải đọc deployment",liquidity:"Vault token balance + settlement",callback:"unlock callback / sendTo / settle",adapter:"Chưa có adapter riêng",ready:"catalog"},
-{id:"morpho_blue",name:"Morpho Blue",kind:"Flash loan",fee:"0 theo thiết kế giao thức",liquidity:"Số dư token thực của Morpho",callback:"onMorphoFlashLoan",adapter:"Adapter mới thêm · CI Solidity cần đạt",ready:"pending"},
-{id:"spark_lend",name:"SparkLend",kind:"Lending Pool",fee:"Phí premium governance đọc on-chain",liquidity:"Reserve balance + flashLoanEnabled",callback:"executeOperation",adapter:"Chưa có adapter Spark riêng",ready:"catalog"},
-{id:"uniswap_v2_flash_swap",name:"Uniswap V2 Flash Swap",kind:"AMM pair flash swap",fee:"Công thức invariant; same-token ~0,3009%",liquidity:"Pair reserves và token pair",callback:"uniswapV2Call",adapter:"Chưa có adapter riêng",ready:"catalog"},
-{id:"maker_dss_flash",name:"Maker DssFlash",kind:"DAI flash mint",fee:"Đọc toll và debt ceiling",liquidity:"Debt ceiling / line",callback:"onFlashLoan / module-specific",adapter:"Chưa có adapter riêng",ready:"catalog"},
-{id:"erc3156_generic",name:"ERC-3156 lenders",kind:"Chuẩn interface · lender cụ thể",fee:"Gọi flashFee(token, amount)",liquidity:"Gọi maxFlashLoan(token)",callback:"onFlashLoan + magic value",adapter:"Cần đăng ký và xác minh từng lender",ready:"catalog"}
+{id:"balancer_v2",name:"Balancer V2",kind:"Vault flash loan",fee:"Đọc flash-loan fee của Vault",liquidity:"Vault token balance",callback:"receiveFlashLoan",adapter:"Adapter Balancer V2 đã thêm · chờ mock/fork test",ready:"pending"},
+{id:"balancer_v3",name:"Balancer V3",kind:"Vault unlock / settle",fee:"Miễn phí theo thiết kế; vẫn phải đọc deployment",liquidity:"Vault token balance + settlement",callback:"unlock callback / sendTo / settle",adapter:"Adapter Balancer V3 unlock/settle đã thêm · chờ fork test",ready:"pending"},
+{id:"morpho_blue",name:"Morpho Blue",kind:"Flash loan",fee:"0 theo thiết kế giao thức",liquidity:"Số dư token thực của Morpho",callback:"onMorphoFlashLoan",adapter:"Adapter Morpho đã thêm · mock CI; chờ fork test",ready:"pending"},
+{id:"spark_lend",name:"SparkLend",kind:"Lending Pool",fee:"Phí premium governance đọc on-chain",liquidity:"Reserve balance + flashLoanEnabled",callback:"executeOperation",adapter:"Adapter SparkLend riêng đã thêm · chờ fork test",ready:"pending"},
+{id:"uniswap_v2_flash_swap",name:"Uniswap V2 Flash Swap",kind:"AMM pair flash swap",fee:"Công thức invariant; same-token ~0,3009%",liquidity:"Pair reserves và token pair",callback:"uniswapV2Call",adapter:"Adapter Pair callback đã thêm · same-token repayment; chờ fork test",ready:"pending"},
+{id:"maker_dss_flash",name:"Maker DssFlash",kind:"DAI flash mint",fee:"Đọc toll và debt ceiling",liquidity:"Debt ceiling / line",callback:"onFlashLoan / module-specific",adapter:"DssFlash dùng adapter ERC-3156 khi deployment tương thích; chờ xác minh",ready:"pending"},
+{id:"erc3156_generic",name:"ERC-3156 lenders",kind:"Chuẩn interface · lender cụ thể",fee:"Gọi flashFee(token, amount)",liquidity:"Gọi maxFlashLoan(token)",callback:"onFlashLoan + magic value",adapter:"Adapter ERC-3156 đã thêm · mỗi lender cần địa chỉ/kiểm thử riêng",ready:"pending"}
 ];
 function renderProviders(){
  if(!state)return;
