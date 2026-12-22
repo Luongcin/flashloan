@@ -8,6 +8,8 @@ export interface ProfitQuoteInput {
   amountIn:bigint;
   poolFees:readonly PoolFeeConfig[];
   flashloanPremiumBps:number;
+  /** Exact provider-returned fee in start-token base units; overrides bps when present. */
+  flashloanFeeAmount?:bigint;
   gasCostInStartToken:bigint;
   slippageBps:number;
   otherCostsInStartToken?:bigint;
@@ -45,6 +47,7 @@ export function quoteConstantProduct(edge:MarketEdge,amountIn:bigint,feeBps:numb
 export function quoteArbitrage(input:ProfitQuoteInput):ArbitrageQuote{
  if(input.amountIn<=0n)throw new RangeError("amountIn must be positive");
  validateBps(input.flashloanPremiumBps,"flashloanPremiumBps");
+ if(input.flashloanFeeAmount!==undefined&&input.flashloanFeeAmount<0n)throw new RangeError("flashloanFeeAmount must be non-negative");
  validateBps(input.slippageBps,"slippageBps");
  if(input.gasCostInStartToken<0n||(input.otherCostsInStartToken??0n)<0n)throw new RangeError("Costs must be non-negative");
  const edges=input.cycle.edges;
@@ -74,7 +77,7 @@ export function quoteArbitrage(input:ProfitQuoteInput):ArbitrageQuote{
  const grossProfit=amount-input.amountIn;
  const conservativeAmountOut=amount*(10_000n-BigInt(input.slippageBps))/10_000n;
  const slippageAllowance=amount-conservativeAmountOut;
- const flashloanPremium=input.amountIn*BigInt(input.flashloanPremiumBps)/10_000n;
+ const flashloanPremium=input.flashloanFeeAmount??(input.amountIn*BigInt(input.flashloanPremiumBps)/10_000n);
  const otherCosts=input.otherCostsInStartToken??0n;
  const netProfit=calculateNetProfit({grossProfit,flashloanPremium,dexFees:0n,gasCost:input.gasCostInStartToken,slippageAllowance,otherCosts});
  const calculatedAt=input.calculatedAt??Date.now();
