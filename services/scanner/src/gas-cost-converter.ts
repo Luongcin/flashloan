@@ -1,6 +1,7 @@
 import type { Address, ChainId, Hex } from "../../../packages/domain/src/index.js";
 import type { GasOracleQuote } from "./gas-oracle.js";
 import type { L2DataFeeQuote } from "./l2-data-fee.js";
+import type { ArbitrumGasComponentsQuote } from "./arbitrum-gas.js";
 import type { MarketEdge } from "./market-graph.js";
 import { quoteConstantProduct, type PoolFeeConfig } from "./profit-engine.js";
 
@@ -34,6 +35,7 @@ export function convertNativeGasCost(args:{
   poolFees:readonly PoolFeeConfig[];
   slippageBps:number;
   l2DataFeeQuote?:L2DataFeeQuote;
+  arbitrumGasComponents?:ArbitrumGasComponentsQuote;
 }):GasCostConversion {
   validateBps(args.slippageBps);
   if(args.gasUsed<=0n) throw new RangeError("gasUsed must be positive");
@@ -43,6 +45,17 @@ export function convertNativeGasCost(args:{
   const q=args.gasQuote;
   if(q.executionEnabled!==false||q.denomination!=="native") throw new Error("UNSUPPORTED_GAS_QUOTE");
   if(q.maxFeePerGas<=0n) throw new Error("INVALID_MAX_FEE_PER_GAS");
+  if(args.arbitrumGasComponents) {
+    const arb=args.arbitrumGasComponents;
+    if(arb.executionEnabled!==false||q.chainId!==42161||arb.chainId!==q.chainId||
+      arb.blockNumber!==q.blockNumber||arb.blockHash.toLowerCase()!==q.blockHash.toLowerCase()||
+      arb.gasEstimateForL2<=0n||arb.gasEstimateForL1<0n||arb.gasEstimateForL1+arb.gasEstimateForL2!==arb.gasEstimate||
+      arb.baseFee!==q.baseFeePerGas||arb.l1NativeFeeUpperBound!==arb.gasEstimateForL1*arb.baseFee) {
+      throw new Error("ARBITRUM_GAS_COMPONENTS_PROVENANCE_MISMATCH");
+    }
+    if(args.gasUsed!==arb.gasEstimateForL2) throw new Error("ARBITRUM_L2_GAS_ESTIMATE_MISMATCH");
+    if(args.l2DataFeeQuote) throw new Error("ARBITRUM_AND_GENERIC_L2_FEES_CANNOT_BE_COMBINED");
+  }
   if(args.l2DataFeeQuote) {
     const fee=args.l2DataFeeQuote;
     if(fee.executionEnabled!==false||fee.chainId!==q.chainId||fee.blockNumber!==q.blockNumber||
@@ -50,7 +63,9 @@ export function convertNativeGasCost(args:{
       throw new Error("L2_DATA_FEE_PROVENANCE_MISMATCH");
     }
   }
-  const nativeGasCost=args.gasUsed*q.maxFeePerGas+(args.l2DataFeeQuote?.nativeFee??0n);
+  const nativeGasCost=args.arbitrumGasComponents
+    ? args.arbitrumGasComponents.gasEstimateForL2*args.arbitrumGasComponents.baseFee+args.arbitrumGasComponents.l1NativeFeeUpperBound
+    : args.gasUsed*q.maxFeePerGas+(args.l2DataFeeQuote?.nativeFee??0n);
   const identity=args.wrappedNative.toLowerCase()===args.startToken.toLowerCase();
   if(identity) {
     if(args.startTokenDecimals!==18) throw new Error("NATIVE_WRAPPED_TOKEN_DECIMAL_MISMATCH");
