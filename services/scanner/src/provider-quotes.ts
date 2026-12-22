@@ -177,7 +177,7 @@ export async function resolveUniswapV2Pair(
   if (deployment.protocol !== "uniswap_v2_flash_swap" || !ADDRESS_RE.test(tokenA) || !ADDRESS_RE.test(tokenB) || tokenA.toLowerCase() === tokenB.toLowerCase()) {
     throw new TypeError("Invalid Uniswap V2 pair request");
   }
-  const block = pinnedBlock ?? await rpc.getBlockNumber();
+  const block = await rpc.getBlockNumber();
   if (await rpc.getChainId() !== deployment.chainId) throw new Error("RPC chain does not match Uniswap factory chain");
   if (await rpc.getCode(deployment.address, block) === "0x") throw new Error("Uniswap V2 factory has no bytecode");
   const result = await rpc.ethCall(deployment.address, `${SELECTOR.uniswapV2GetPair}${addressWord(tokenA)}${addressWord(tokenB)}` as Hex, block);
