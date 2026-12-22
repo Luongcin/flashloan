@@ -36,7 +36,7 @@ The provider preference is persisted by the Control Center. A token-protected re
 ## Safety and release gates
 
 - Adapter source code is not an audit.
-- Newly added adapters have not yet passed repository CI, protocol fork tests, bytecode verification or security review.
+- Mock-based integration tests have passed for the new adapters at the cited commit; protocol fork tests, bytecode/proxy verification, deployment-specific quote checks and security review are still outstanding.
 - No verified deployment address or asset allowlist is inferred from a protocol name.
 - No provider is production-ready merely because it is visible or selectable in the website.
 - Real transaction submission and signing remain disabled.
