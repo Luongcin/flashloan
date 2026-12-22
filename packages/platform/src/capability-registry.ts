@@ -58,6 +58,8 @@ export interface CapabilityRequest {
   asset: Address;
   strategy: StrategyId;
   providerId?: string;
+  /** Selected provider IDs from the Control Center; omit to consider every eligible configured source. */
+  providerIds?: readonly string[];
   dexDeploymentIds: readonly string[];
   requestedMode: CapabilityMode;
 }
@@ -124,19 +126,24 @@ export function resolvePlatformCapability(
 
   let providers: FlashloanProviderConfig[] = [];
   if (strategy?.requiresFlashloan) {
-    providers = config.providers.filter((item) =>
+    if (request.providerId && request.providerIds?.length) reasons.push("FLASHLOAN_PROVIDER_SELECTION_CONFLICT");
+    const selectedIds = request.providerId ? [request.providerId] : request.providerIds;
+    const candidates = config.providers.filter((item) =>
       item.chainId === request.chainId &&
-      (request.providerId === undefined || item.id === request.providerId)
+      (selectedIds === undefined || selectedIds.includes(item.id))
     );
-    if (providers.length === 0) reasons.push("FLASHLOAN_PROVIDER_NOT_CONFIGURED");
-    if (providers.length > 1) reasons.push("FLASHLOAN_PROVIDER_AMBIGUOUS");
-    for (const provider of providers) {
-      if (!provider.enabled) reasons.push("FLASHLOAN_PROVIDER_DISABLED");
-      if (!ADDRESS_RE.test(provider.providerAddress)) reasons.push("FLASHLOAN_PROVIDER_ADDRESS_INVALID");
-      if (!asset || !provider.supportedAssets.some((token) => token.toLowerCase() === asset.address.toLowerCase())) reasons.push("FLASHLOAN_ASSET_UNSUPPORTED");
-      if (!provider.feeSource.trim() || !Number.isInteger(provider.feeBps) || provider.feeBps < 0 || provider.feeBps > 10_000) reasons.push("FLASHLOAN_FEE_CONFIGURATION_INVALID");
-    }
-  } else if (request.providerId) {
+    providers = candidates.filter((provider) =>
+      provider.enabled &&
+      ADDRESS_RE.test(provider.providerAddress) &&
+      Boolean(asset && provider.supportedAssets.some((token) =>
+        ADDRESS_RE.test(token) && token.toLowerCase() === asset.address.toLowerCase()
+      )) &&
+      Boolean(provider.feeSource.trim()) &&
+      Number.isInteger(provider.feeBps) && provider.feeBps >= 0 && provider.feeBps <= 10_000
+    );
+    if (candidates.length === 0 || providers.length === 0) reasons.push("FLASHLOAN_PROVIDER_NOT_CONFIGURED_OR_ELIGIBLE");
+    if (selectedIds && providers.length !== selectedIds.length) reasons.push("FLASHLOAN_PROVIDER_SELECTION_PARTIALLY_INELIGIBLE");
+  } else if (request.providerId || request.providerIds?.length) {
     reasons.push("UNEXPECTED_FLASHLOAN_PROVIDER");
   }
 
