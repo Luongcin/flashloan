@@ -1,6 +1,27 @@
 import type { Address, ChainId } from "../../domain/src/index.js";
 
-export type FlashloanProtocol = "aave_v3" | "balancer_v2" | "operator_defined";
+export const FLASHLOAN_PROTOCOLS = [
+  "aave_v3",
+  "balancer_v2",
+  "balancer_v3",
+  "morpho_blue",
+  "spark_lend",
+  "uniswap_v2_flash_swap",
+  "maker_dss_flash",
+  "erc3156_generic",
+  "operator_defined"
+] as const;
+
+export type FlashloanProtocol = typeof FLASHLOAN_PROTOCOLS[number];
+
+export type FlashloanFeeModel =
+  | "governance_premium_onchain"
+  | "protocol_fee_onchain"
+  | "zero_fee_but_liquidity_limited"
+  | "amm_repayment_formula"
+  | "flash_mint_toll_and_ceiling"
+  | "erc3156_lender_quote"
+  | "operator_defined";
 
 export interface FlashloanProviderConfig {
   id: string;
@@ -11,7 +32,10 @@ export interface FlashloanProviderConfig {
   /** Explicit asset allowlist for this provider and chain. */
   supportedAssets: readonly Address[];
   /** Explicit fee model; no provider fee is assumed by default. */
+  /** Expected fee in bps for config validation only; live value must be read/quoted. */
   feeBps: number;
+  /** Describes how the protocol's actual fee is determined. */
+  feeModel?: FlashloanFeeModel;
   feeSource: string;
   interfaceVersion: string;
   enabled: boolean;
