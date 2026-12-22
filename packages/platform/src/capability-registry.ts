@@ -1,6 +1,6 @@
 import type { Address, ChainId } from "../../domain/src/index.js";
 import { CHAIN_REGISTRY } from "../../chains/src/registry.js";
-import type { FlashloanProviderConfig } from "../../flashloan/src/provider-registry.js";
+import type { FlashloanProviderConfig, FlashloanProtocol } from "../../flashloan/src/provider-registry.js";
 
 export type StrategyId =
   | "cross_dex"
@@ -58,8 +58,8 @@ export interface CapabilityRequest {
   asset: Address;
   strategy: StrategyId;
   providerId?: string;
-  /** Selected provider IDs from the Control Center; omit to consider every eligible configured source. */
-  providerIds?: readonly string[];
+  /** Selected protocol IDs from the Control Center; omit to consider every eligible configured source. */
+  providerProtocols?: readonly FlashloanProtocol[];
   dexDeploymentIds: readonly string[];
   requestedMode: CapabilityMode;
 }
@@ -126,11 +126,11 @@ export function resolvePlatformCapability(
 
   let providers: FlashloanProviderConfig[] = [];
   if (strategy?.requiresFlashloan) {
-    if (request.providerId && request.providerIds?.length) reasons.push("FLASHLOAN_PROVIDER_SELECTION_CONFLICT");
-    const selectedIds = request.providerId ? [request.providerId] : request.providerIds;
+    if (request.providerId && request.providerProtocols?.length) reasons.push("FLASHLOAN_PROVIDER_SELECTION_CONFLICT");
+    const selectedProtocols = request.providerId ? undefined : request.providerProtocols;
     const candidates = config.providers.filter((item) =>
       item.chainId === request.chainId &&
-      (selectedIds === undefined || selectedIds.includes(item.id))
+      (request.providerId ? item.id === request.providerId : selectedProtocols === undefined || selectedProtocols.includes(item.protocol))
     );
     providers = candidates.filter((provider) =>
       provider.enabled &&
@@ -142,8 +142,8 @@ export function resolvePlatformCapability(
       Number.isInteger(provider.feeBps) && provider.feeBps >= 0 && provider.feeBps <= 10_000
     );
     if (candidates.length === 0 || providers.length === 0) reasons.push("FLASHLOAN_PROVIDER_NOT_CONFIGURED_OR_ELIGIBLE");
-    if (selectedIds && providers.length !== selectedIds.length) reasons.push("FLASHLOAN_PROVIDER_SELECTION_PARTIALLY_INELIGIBLE");
-  } else if (request.providerId || request.providerIds?.length) {
+
+  } else if (request.providerId || request.providerProtocols?.length) {
     reasons.push("UNEXPECTED_FLASHLOAN_PROVIDER");
   }
 
