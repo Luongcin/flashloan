@@ -141,3 +141,12 @@ This is not yet a complete L2 gas model for all supported networks. Arbitrum has
 The provider opportunity pipeline can now consume a `GasCostConversion` evidence object directly. It rejects evidence if chain, block number, block hash, or start token differs from the candidate cycle, and uses the converted integer amount as the gas cost in the profit engine. A caller may still supply a preconverted `gasCostInStartToken` for compatibility, but production callers should prefer the evidence-bearing conversion object. If neither is supplied, pricing is rejected. All paths remain read-only and return or preserve `executionEnabled: false`.
 
 The pipeline is a composition primitive, not yet a fully autonomous strategy evaluator: it still needs exact transaction calldata, a valid gas-used estimate, and an explicit route to convert native gas into the opportunity's start token. No unverified fee or token price is inferred.
+
+
+## Arbitrum Nitro Gas Components Reader v1
+
+`readArbitrumGasComponents` reads the Arbitrum Nitro virtual NodeInterface at `0x...00C8` using `gasEstimateComponents(address,bool,bytes)` at an explicit block. It decodes the four return values: total gas estimate, L1 gas estimate, base fee, and L1 base-fee estimate. The reader derives the L2 gas estimate as total minus L1 and reports the L1 native-fee upper bound as `gasEstimateForL1 * baseFee`, as documented by Arbitrum. The L1 component includes estimation padding and must be labeled as an upper estimate, not an exact settled fee.
+
+The reader validates Arbitrum One chain ID 42161, calldata and target encoding, ABI response, positive base fee, component consistency, and unchanged block hash. NodeInterface is virtual and RPC-intercepted; it is not a deployed contract, so this reader does not require on-chain bytecode at address 0xc8.
+
+The unified gas-cost pipeline currently fails closed on Arbitrum with `ARBITRUM_GAS_COMPONENTS_READER_REQUIRED`; it does not incorrectly apply the OP Stack fee formula or omit Arbitrum's parent-chain component. The dedicated reader is available, but it still needs composition with the execution-gas quote and token conversion before Arbitrum opportunities can be priced. Sources: official ArXiv? Use Arbitrum developer documentation, "How to estimate gas" and "NodeInterface".
