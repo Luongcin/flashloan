@@ -3,6 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
 import { dirname, resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { lookup } from "node:dns/promises";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const publicDir = resolve(root, "public");
@@ -11,7 +12,7 @@ const host = process.env.CONTROL_PANEL_HOST || "127.0.0.1";
 const port = Number(process.env.CONTROL_PANEL_PORT || 4173);
 const password = process.env.CONTROL_PANEL_PASSWORD || "";
 const encryptionKey = process.env.CONTROL_PANEL_ENCRYPTION_KEY || "";
-const sessions = new Map();
+const sessions = new Map();\nconst loginAttempts = new Map();
 const chains = { ethereum: 1, arbitrum: 42161, base: 8453, bnb: 56, polygon: 137, optimism: 10, avalanche: 43114 };
 const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml" };
 
