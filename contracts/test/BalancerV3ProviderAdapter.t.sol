@@ -24,6 +24,7 @@ contract BalancerV3TestVault {
     mapping(address => uint256) public reserves;
     mapping(address => uint256) public debt;
     bool public unlocked;
+    address private locker;
 
     function seed(address token, uint256 amount) external {
         BalancerV3TestToken(token).mint(address(this), amount);
@@ -33,15 +34,16 @@ contract BalancerV3TestVault {
     function unlock(bytes calldata data) external returns (bytes memory result) {
         require(!unlocked, "already unlocked");
         unlocked = true;
+        locker = msg.sender;
         (bool ok, bytes memory returned) = msg.sender.call(data);
         if (!ok) assembly { revert(add(returned, 32), mload(returned)) }
-        require(debt[address(0)] == 0, "invalid sentinel");
         unlocked = false;
+        locker = address(0);
         return returned;
     }
 
     function sendTo(address token, address to, uint256 amount) external {
-        require(unlocked && msg.sender.code.length > 0, "locked");
+        require(unlocked && msg.sender == locker, "not locker");
         require(reserves[token] >= amount, "reserve");
         reserves[token] -= amount;
         debt[token] += amount;
@@ -49,7 +51,7 @@ contract BalancerV3TestVault {
     }
 
     function settle(address token, uint256 amountHint) external returns (uint256 credit) {
-        require(unlocked, "locked");
+        require(unlocked && msg.sender == locker, "not locker");
         uint256 current = BalancerV3TestToken(token).balanceOf(address(this));
         require(current >= reserves[token], "negative credit");
         credit = current - reserves[token];
