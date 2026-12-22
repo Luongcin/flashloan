@@ -31,7 +31,7 @@ For Uniswap V2 the adapter currently supports same-token repayment only; it calc
 
 ## Important integration gap
 
-The provider preference is persisted by the Control Center, and the platform capability resolver can return multiple explicitly configured provider deployments. The scanner does **not yet consume the saved website preference automatically**. The next integration step is a secure read-only config bridge from the encrypted control-plane store to the scanner, followed by provider-specific on-chain quote/readers for all eight sources.
+The provider preference is persisted by the Control Center. A token-protected read-only endpoint exposes only the selected mode and protocol IDs to the scanner; the scanner validates the payload and filters explicitly configured chain providers before capability resolution. Configure the same `SCANNER_CONTROL_TOKEN` (at least 32 characters) in the Control Center and scanner, plus `FLASHLOAN_CONTROL_PLANE_URL` in the scanner. Use HTTPS outside loopback. This connects the saved website allow-list to the scanner without exposing RPC URLs or encryption keys. Provider-specific on-chain quote/readers and deployment registries are still required before each source can be considered live-eligible.
 
 ## Safety and release gates
 
