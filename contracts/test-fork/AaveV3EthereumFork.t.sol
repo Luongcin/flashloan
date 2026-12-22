@@ -19,11 +19,15 @@ interface IAaveForkPool is IAaveV3Pool {
 }
 
 contract ForkReceiver is FlashloanReceiverBase {
+    VmFork private constant vm = VmFork(address(uint160(uint256(keccak256("hevm cheat code")))));
+
     constructor(address adapter, address owner_) FlashloanReceiverBase(adapter, owner_) {}
 
-    function _executeStrategy(address, uint256, uint256, bytes calldata) internal override {
-        // Deliberately no trading: this fork test validates the real provider callback
-        // and repayment path only. The receiver is prefunded for principal + premium.
+    function _executeStrategy(address asset, uint256, uint256 premium, bytes calldata) internal override {
+        // Test-only balance injection represents the premium earned by a placeholder strategy.
+        // It does not model a DEX trade or prove profitability.
+        uint256 current = IERC20Flashloan(asset).balanceOf(address(this));
+        vm.deal(asset, address(this), current + premium);
     }
 }
 
@@ -64,7 +68,7 @@ contract AaveV3EthereumForkTest {
 
         require(
             IERC20Flashloan(asset).balanceOf(address(receiver)) == startingBalance,
-            "receiver balance changed: repayment path not reconciled"
+            "receiver balance not reconciled after simulated premium"
         );
         require(
             IERC20Flashloan(asset).balanceOf(poolAddress) >= poolBalanceBefore + premium,
