@@ -49,3 +49,23 @@ test("rejects reorg and malformed deployment metadata",async()=>{
  await assert.rejects(()=>verifyV2RouterPoolCompatibility({deployment,pool:P,token0:A,token1:B,rpc:reorg}),/REORG_DETECTED/);
  await assert.rejects(()=>verifyV2RouterPoolCompatibility({deployment:{...deployment,sourceUrl:"http://bad"},pool:P,token0:A,token1:B,rpc:rpc()}),/HTTPS source URL/);
 });
+
+import { verifyV2StrategyRoute } from "../dist/services/scanner/src/v2-router-registry.js";
+test("verifies every adjacent pool in a multi-hop strategy route",async()=>{
+ const result=await verifyV2StrategyRoute({chainId:1,rpc:rpc(),steps:[
+  {deployment,pools:[P],path:[A,B]},
+  {deployment,pools:[P],path:[B,A]}
+ ]});
+ assert.equal(result.verifications.length,2);
+ assert.equal(result.executionEligible,false);
+});
+test("rejects incomplete pool mapping and cross-chain router entries",async()=>{
+ await assert.rejects(()=>verifyV2StrategyRoute({chainId:1,rpc:rpc(),steps:[
+  {deployment,pools:[],path:[A,B]},
+  {deployment,pools:[P],path:[B,A]}
+ ]}),/POOL_PATH_LENGTH_MISMATCH/);
+ await assert.rejects(()=>verifyV2StrategyRoute({chainId:1,rpc:rpc(),steps:[
+  {deployment:{...deployment,chainId:8453},pools:[P],path:[A,B]},
+  {deployment,pools:[P],path:[B,A]}
+ ]}),/ROUTER_CHAIN_MISMATCH/);
+});
