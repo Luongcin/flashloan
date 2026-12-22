@@ -6,8 +6,10 @@ export interface ObservedLoanPool {
   chainId: ChainId;
   asset: Address;
   availableLiquidity: bigint;
-  /** Fee observed or verified for this exact provider/asset pair, in basis points. */
-  feeBps: number;
+  /** Live quote for this exact provider/asset/amount. Optional only when feeAmount is supplied. */
+  feeBps?: number;
+  /** Exact live fee amount for protocols whose fee is not a simple bps premium. */
+  feeAmount?: bigint;
   blockNumber: bigint;
   blockHash: Hex;
   observedAt: number;
@@ -30,7 +32,7 @@ export interface LoanOptimizationRequest {
 export interface LoanOption {
   providerId: string;
   protocol: FlashloanProviderConfig["protocol"];
-  feeBps: number;
+  feeBps?: number;
   feeCost: bigint;
   netProfit: bigint;
   availableLiquidity: bigint;
@@ -45,9 +47,9 @@ export interface LoanOptimizationResult {
 }
 
 /**
- * Rank explicitly configured lending pools using same-block, fresh liquidity
- * observations. This is a planning function, not proof of executable liquidity.
- * It fails closed on stale or mismatched observations and never invents fees.
+ * Rank explicitly configured providers using same-block liquidity and a live
+ * quote. AMM repayment and ERC-3156 lender fees must use exact feeAmount;
+ * a static config fee is never substituted for a missing live quote.
  */
 export function optimizeLoanSource(
   providers: readonly FlashloanProviderConfig[],
@@ -68,10 +70,7 @@ export function optimizeLoanSource(
   const rejected: { providerId: string; reason: string }[] = [];
   const seen = new Set<string>();
   for (const provider of providers) {
-    if (seen.has(provider.id)) {
-      rejected.push({ providerId: provider.id, reason: "DUPLICATE_PROVIDER_ID" });
-      continue;
-    }
+    if (seen.has(provider.id)) { rejected.push({ providerId: provider.id, reason: "DUPLICATE_PROVIDER_ID" }); continue; }
     seen.add(provider.id);
     if (!provider.enabled) { rejected.push({ providerId: provider.id, reason: "PROVIDER_DISABLED" }); continue; }
     if (provider.chainId !== request.chainId) { rejected.push({ providerId: provider.id, reason: "CHAIN_MISMATCH" }); continue; }
@@ -92,15 +91,30 @@ export function optimizeLoanSource(
     if (!Number.isSafeInteger(observation.observedAt) || observation.observedAt <= 0 || now - observation.observedAt < 0 || now - observation.observedAt > request.maxObservationAgeMs) {
       rejected.push({ providerId: provider.id, reason: "OBSERVATION_STALE_OR_INVALID" }); continue;
     }
-    if (!observation.source.trim() || !Number.isInteger(observation.feeBps) || observation.feeBps < 0 || observation.feeBps > 10_000) {
-      rejected.push({ providerId: provider.id, reason: "OBSERVED_FEE_INVALID" }); continue;
+    if (!observation.source.trim()) { rejected.push({ providerId: provider.id, reason: "OBSERVATION_SOURCE_MISSING" }); continue; }
+
+    let feeCost: bigint;
+    let feeBps: number | undefined;
+    const exactQuoteRequired = provider.feeModel === "amm_repayment_formula" || provider.feeModel === "erc3156_lender_quote";
+    if (observation.feeAmount !== undefined) {
+      if (observation.feeAmount < 0n) { rejected.push({ providerId: provider.id, reason: "OBSERVED_FEE_INVALID" }); continue; }
+      feeCost = observation.feeAmount;
+      feeBps = observation.feeBps;
+    } else {
+      if (exactQuoteRequired) { rejected.push({ providerId: provider.id, reason: "EXACT_LIVE_FEE_QUOTE_REQUIRED" }); continue; }
+      if (!Number.isInteger(observation.feeBps) || observation.feeBps! < 0 || observation.feeBps! > 10_000) {
+        rejected.push({ providerId: provider.id, reason: "OBSERVED_FEE_INVALID" }); continue;
+      }
+      // Retain strict consistency for legacy bps-only providers; new exact quotes
+      // are authoritative at the pinned block and need not match a config hint.
+      if (observation.feeBps !== provider.feeBps) { rejected.push({ providerId: provider.id, reason: "FEE_SOURCE_DISAGREEMENT" }); continue; }
+      feeBps = observation.feeBps;
+      feeCost = request.amount * BigInt(feeBps) / 10_000n;
     }
-    // Prefer the observed fee only when it agrees with the configured fee; disagreement is unsafe.
-    if (observation.feeBps !== provider.feeBps) { rejected.push({ providerId: provider.id, reason: "FEE_SOURCE_DISAGREEMENT" }); continue; }
-    const feeCost = request.amount * BigInt(observation.feeBps) / 10_000n;
     const netProfit = request.grossStrategyProfit - feeCost - request.gasCost - (request.otherCosts ?? 0n);
     ranked.push({
-      providerId: provider.id, protocol: provider.protocol, feeBps: observation.feeBps,
+      providerId: provider.id, protocol: provider.protocol,
+      ...(feeBps === undefined ? {} : { feeBps }),
       feeCost, netProfit, availableLiquidity: observation.availableLiquidity,
       blockNumber: observation.blockNumber, blockHash: observation.blockHash
     });
