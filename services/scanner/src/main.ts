@@ -1,4 +1,4 @@
-import type { Address } from "../../../packages/domain/src/index.js";
+import type { Address, Hex } from "../../../packages/domain/src/index.js";
 import { CHAIN_REGISTRY, resolveConfiguredRpc } from "../../../packages/chains/src/registry.js";
 import type { FlashloanProtocol } from "../../../packages/flashloan/src/provider-registry.js";
 import { listProviderDeployments } from "./provider-deployments.js";
@@ -98,6 +98,8 @@ export async function scanSelectedProviderQuotes(args: {
   chainId: number;
   asset: Address;
   amount: bigint;
+  blockNumber?: bigint;
+  blockHash?: Hex;
   env: Readonly<Record<string, string | undefined>>;
   fetchImpl?: typeof fetch;
 }): Promise<ProviderScanResult> {
@@ -127,7 +129,9 @@ export async function scanSelectedProviderQuotes(args: {
       };
     }
     try {
-      const quote = await readLiveProviderQuote(deployment, args.asset, args.amount, rpc);
+      const quote = await readLiveProviderQuote(deployment, args.asset, args.amount, rpc, args.blockNumber);
+      if (args.blockNumber !== undefined && quote.blockNumber !== args.blockNumber) throw new Error("Provider quote block does not match requested market block");
+      if (args.blockHash !== undefined && quote.blockHash.toLowerCase() !== args.blockHash.toLowerCase()) throw new Error("Provider quote hash does not match requested market block");
       return { deploymentId: deployment.id, protocol: deployment.protocol, status: "quoted", quote };
     } catch (error) {
       return {
