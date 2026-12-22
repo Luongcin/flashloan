@@ -4,7 +4,7 @@ All modules expose typed inputs/outputs, structured errors, health metrics, and 
 
 | ID | Module | Inputs | Outputs | Key failure states |
 |---|---|---|---|---|
-| M01 | Chain Registry | Chain config | Chain capabilities and providers | Unknown/disabled chain |
+| M01 | Chain & Capability Registry | Chain, asset, DEX, provider and strategy configuration | Explicitly allowed compatible capability tuples | Unknown/disabled chain, asset or strategy; ambiguous provider/DEX; unsupported adapter |
 | M02 | Data Collector | Chain, block policy, query | Raw on-chain observations | RPC timeout, rate limit |
 | M03 | Data Validator | Raw observations | Validated normalized data | Stale, malformed, inconsistent |
 | M04 | Market Engine | Validated pools/tokens/gas | Market snapshots | Missing liquidity/state |
@@ -20,6 +20,7 @@ All modules expose typed inputs/outputs, structured errors, health metrics, and 
 | M14 | Monitoring & Control | Health, metrics, policies | Alerts and controlled state changes | Stale monitor, invalid config |
 
 ## Required module contract
+
 Each module must document:
 1. Public TypeScript/Solidity interfaces and schema version.
 2. Input validation and units.
@@ -31,6 +32,8 @@ Each module must document:
 8. Ownership and dependency graph.
 
 ## Boundary rules
+
+- M01 is the only authority for resolving an enabled chain/asset/provider/DEX/strategy compatibility tuple. Registry presence is not live qualification.
 - M07 is the sole canonical source for profit arithmetic.
 - M08 consumes M07 outputs and applies policy; it does not recalculate P/L.
 - M03 owns validation/freshness decisions; downstream modules may reject but may not relabel stale data as fresh.
@@ -38,8 +41,22 @@ Each module must document:
 - M11 enforces on-chain authorization, callback validation, and repayment.
 - M12 is the only authority for marking an execution as realized/verified.
 
+## Multi-network and multi-strategy capability layer
+
+The typed capability registry is implemented in `packages/platform/src/capability-registry.ts`. It resolves an explicit tuple of chain, chain-specific asset address, strategy, provider (when required), DEX deployments, and requested mode. It also validates duplicate and malformed configuration records.
+
+- The initial chain registry lists Ethereum, Arbitrum, Base, BNB Chain, Polygon, Optimism and Avalanche. Each remains disabled until operator configuration and live verification.
+- Assets are identified by chain ID plus contract address, not symbol alone. Metadata source and decimals are explicit.
+- DEX deployments require chain-specific router, protocol family, explicit fee source, supported adapter and enabled flag.
+- Provider compatibility is checked against chain and supported asset.
+- Strategy configuration declares supported DEX families, flashloan requirement, hop bounds, enabled state and mode.
+- Cross-chain research is research-only because ordinary flashloans are atomic within one chain; bridge and settlement paths cannot be treated as atomic flashloan routes.
+- The current adapter allowlist is constant-product V2 only. V3, stable-swap, concentrated liquidity, non-EVM chains, liquidation execution and MEV execution are not implied by registry entries.
+
+This layer is a configuration and compatibility gate. It does not discover addresses, verify on-chain liquidity, fetch prices, calculate profitability, simulate transactions or submit transactions.
 
 ## Profit Engine v1 scope and limitations
+
 - The initial quote model supports constant-product V2-compatible pools only.
 - Each pool fee must be supplied explicitly from a verified protocol configuration; there is no default fee.
 - The AMM output calculation uses integer base units and retains the fee fraction through the division to avoid intermediate rounding.
@@ -48,8 +65,8 @@ Each module must document:
 - A positive quote is a model estimate, not an executable or guaranteed opportunity. It requires live-state freshness checks, transaction simulation, and risk approval.
 - V3 concentrated liquidity, dynamic fees, transfer-tax/rebasing tokens, pool-specific invariant variants, and cross-chain atomicity are unsupported by this model.
 
-
 ## Risk Engine v1 scope
+
 - Requires every supplied provenance record to be live, fresh, and pinned to the quote's exact chain, block number, and block hash.
 - Enforces an allowlisted chain, minimum net profit, maximum input amount, maximum gas cost, maximum slippage, and maximum route hops.
 - Missing provenance, fixture data, invalid policy bounds, or future quote timestamps cause rejection.
