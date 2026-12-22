@@ -95,3 +95,8 @@ Discovery requires an explicit chain-specific factory address, source label, and
 ## Same-block provider quote enforcement
 
 Provider quote readers accept an optional pinned block number. The selected-provider scan can now receive the market snapshot's `blockNumber` and `blockHash`; every provider read is made at that exact block and the returned block number/hash are checked before a quote is accepted. This prevents comparing a DEX route from one block with lender liquidity or fees from another. If the endpoint cannot serve the requested historical block, the provider result is reported as a read failure rather than silently falling back to latest. The scan remains read-only and `executionEnabled: false`.
+
+
+## Opportunity pricing and provider pipeline hardening
+
+The provider pricing stage validates that every route pool has exactly one explicit fee configuration and that no unrelated pool fee is supplied. Missing, duplicate, unrelated, or invalid fee configurations are returned as structured pricing rejections; they are never silently defaulted and do not escape as unhandled exceptions. Per-hop constant-product output uses integer base-unit arithmetic. The exact lender fee must match the requested asset, amount, chain, and market block before pricing. A priced candidate still requires same-block live provenance and the provider risk gate before it can enter the research ranking. This stage does not perform gas-price conversion, transaction simulation, or execution.
