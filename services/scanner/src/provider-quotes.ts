@@ -10,7 +10,7 @@ const SELECTOR = {
   balancerV2FlashFee: "0xd877845c",
   erc3156MaxFlashLoan: "0x613255ab",
   erc3156FlashFee: "0xd9d98ce4",
-  uniswapV2GetPair: "0xe6a43905",
+  uniswapV2GetPair: "0xe6a43905",\n  uniswapV2Token0: "0x0dfe1681",\n  uniswapV2Token1: "0xd21220a7",\n  uniswapV2GetReserves: "0x0902f1ac",
 } as const;
 
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
@@ -170,4 +170,59 @@ export async function readLiveProviderQuote(
     };
   }
   throw new Error(`No protocol-specific live quote reader is implemented for ${deployment.protocol}`);
+}
+
+
+export interface UniswapV2PairSnapshot {
+  chainId: number;
+  factory: Address;
+  pair: Address;
+  token0: Address;
+  token1: Address;
+  reserve0: bigint;
+  reserve1: bigint;
+  balance0: bigint;
+  balance1: bigint;
+  blockNumber: bigint;
+  sameTokenRepaymentForAmount(amount: bigint): bigint;
+  executionEligible: false;
+}
+
+/** Read pair token ordering, stored reserves and actual ERC-20 balances at the factory lookup block. */
+export async function readUniswapV2PairSnapshot(
+  deployment: ProviderDeploymentRecord,
+  tokenA: Address,
+  tokenB: Address,
+  rpc: ReadOnlyRpcClient,
+): Promise<UniswapV2PairSnapshot> {
+  const resolved = await resolveUniswapV2Pair(deployment, tokenA, tokenB, rpc);
+  const block = resolved.blockNumber;
+  const [token0Result, token1Result, reservesResult] = await Promise.all([
+    rpc.ethCall(resolved.pair, SELECTOR.uniswapV2Token0, block),
+    rpc.ethCall(resolved.pair, SELECTOR.uniswapV2Token1, block),
+    rpc.ethCall(resolved.pair, SELECTOR.uniswapV2GetReserves, block),
+  ]);
+  const token0 = decodeAddressWord(token0Result);
+  const token1 = decodeAddressWord(token1Result);
+  if (token0.toLowerCase() === token1.toLowerCase() ||
+      ![tokenA.toLowerCase(), tokenB.toLowerCase()].includes(token0.toLowerCase()) ||
+      ![tokenA.toLowerCase(), tokenB.toLowerCase()].includes(token1.toLowerCase())) {
+    throw new Error("Uniswap V2 pair token ordering does not match requested assets");
+  }
+  if (reservesResult.length < 2 + 3 * 64) throw new Error("Malformed Uniswap V2 getReserves response");
+  const reserve0 = decodeWordAt(reservesResult, 0);
+  const reserve1 = decodeWordAt(reservesResult, 1);
+  const [balance0, balance1] = await Promise.all([
+    tokenBalance(rpc, token0, resolved.pair, block),
+    tokenBalance(rpc, token1, resolved.pair, block),
+  ]);
+  return {
+    chainId: deployment.chainId, factory: deployment.address, pair: resolved.pair,
+    token0, token1, reserve0, reserve1, balance0, balance1, blockNumber: block,
+    sameTokenRepaymentForAmount: (amount: bigint) => {
+      if (amount <= 0n) throw new RangeError("Flash swap amount must be positive");
+      return (amount * 1000n + 996n) / 997n;
+    },
+    executionEligible: false,
+  };
 }
