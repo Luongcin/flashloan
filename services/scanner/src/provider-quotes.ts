@@ -9,7 +9,10 @@ const SELECTOR = {
   balanceOf: "0x70a08231",
   balancerV2FlashFee: "0xd877845c",
   erc3156MaxFlashLoan: "0x613255ab",
-  erc3156FlashFee: "0xd9d98ce4",\n  makerDai: "0xf4b9fa75",\n  makerVat: "0x36569e77",\n  vatLive: "0x957aa58c",
+  erc3156FlashFee: "0xd9d98ce4",
+  makerDai: "0xf4b9fa75",
+  makerVat: "0x36569e77",
+  vatLive: "0x957aa58c",
   uniswapV2GetPair: "0xe6a43905",
   uniswapV2Token0: "0x0dfe1681",
   uniswapV2Token1: "0xd21220a7",
@@ -183,7 +186,10 @@ export async function readLiveProviderQuote(
   if (!ADDRESS_RE.test(asset) || amount <= 0n) throw new TypeError("Invalid provider quote request");
   const block = await rpc.getBlockNumber();
   if (await rpc.getChainId() !== deployment.chainId) throw new Error("RPC chain does not match provider deployment");
-  if (deployment.protocol === "maker_dss_flash") {\n    return quoteMakerDssFlash(deployment, asset, amount, rpc);\n  }\n  if (deployment.protocol === "aave_v3" || deployment.protocol === "spark_lend") {
+  if (deployment.protocol === "maker_dss_flash") {
+    return quoteMakerDssFlash(deployment, asset, amount, rpc);
+  }
+  if (deployment.protocol === "aave_v3" || deployment.protocol === "spark_lend") {
     return quoteAaveFamily(deployment, asset, amount, rpc, block);
   }
   if (deployment.protocol === "morpho_blue" || deployment.protocol === "balancer_v2" || deployment.protocol === "balancer_v3") {
