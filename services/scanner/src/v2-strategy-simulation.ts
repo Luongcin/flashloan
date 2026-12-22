@@ -76,6 +76,33 @@ export async function simulateV2FlashloanStrategy(
     };
   }
 
+  if (request.routerSteps.length !== request.steps.length) {
+    return { status: "rejected", chainId: request.chainId, blockNumber: request.blockNumber, reasonCodes: ["ROUTER_STEP_COUNT_MISMATCH"], executionEnabled: false };
+  }
+  try {
+    for (let i = 0; i < request.steps.length; i++) {
+      const encoded = request.steps[i]!;
+      const verified = request.routerSteps[i]!;
+      if (encoded.router.toLowerCase() !== verified.deployment.router.toLowerCase() ||
+          encoded.path.length !== verified.path.length ||
+          encoded.path.some((token, index) => token.toLowerCase() !== verified.path[index]?.toLowerCase())) {
+        throw new Error("ROUTER_STEP_CONFIGURATION_MISMATCH");
+      }
+    }
+    const routeEvidence = await verifyV2StrategyRoute({
+      chainId: request.chainId, steps: request.routerSteps, rpc: request.rpc, blockNumber: request.blockNumber
+    });
+    if (routeEvidence.blockNumber !== request.blockNumber || routeEvidence.blockHash.toLowerCase() !== block.hash.toLowerCase()) {
+      throw new Error("ROUTER_VERIFICATION_BLOCK_MISMATCH");
+    }
+  } catch (error) {
+    return {
+      status: "rejected", chainId: request.chainId, blockNumber: request.blockNumber,
+      reasonCodes: [error instanceof Error ? error.message : "ROUTER_VERIFICATION_FAILED"],
+      executionEnabled: false
+    };
+  }
+
   const strategy = encodeV2StrategyData({
     asset: request.asset,
     currentTimestamp: block.timestamp,
