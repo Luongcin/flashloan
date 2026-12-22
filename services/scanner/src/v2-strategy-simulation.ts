@@ -1,6 +1,7 @@
 import type { Address, ChainId } from "../../../packages/domain/src/index.js";
 import type { ReadOnlyRpcClient } from "./rpc-client.js";
 import { simulatePinnedCall, type SimulationResult } from "./simulation-engine.js";
+import { verifyV2StrategyRoute, type V2StrategyRouterStep } from "./v2-router-registry.js";
 import {
   encodeV2RequestFlashloanCall,
   encodeV2StrategyData,
@@ -15,6 +16,8 @@ export interface V2FlashloanStrategySimulationRequest {
   amount: bigint;
   blockNumber: bigint;
   steps: readonly V2StrategySwapStep[];
+  /** Explicit operator-supplied router/factory and concrete pool mapping for every hop. */
+  routerSteps: readonly V2StrategyRouterStep[];
   deadline?: bigint;
   rpc: ReadOnlyRpcClient;
   now?: () => number;
