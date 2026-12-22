@@ -91,3 +91,12 @@ This output is suitable as the `to` and `data` pair for the existing read-only p
 `services/scanner/src/v2-strategy-simulation.ts` now connects the two encoders to the existing read-only simulation engine. It checks the RPC chain, reads the requested block timestamp, derives a bounded default deadline (or accepts an explicit deadline), encodes the nested strategy and outer receiver call, and invokes `eth_call` plus `eth_estimateGas` at the requested block. It also compares the block hash used to derive the deadline with the hash returned by the simulation engine; any change is rejected.
 
 The simulation must be sent from the receiver's configured owner address. The receiver must already be deployed and configured on the selected chain, with the provider adapter, asset policy, router allowlist, and token allowlist correct. A successful result proves only that this exact call did not revert under the selected RPC's pinned-block simulation semantics; it does not prove inclusion, future profitability, transaction ordering, or mainnet execution. No transaction is signed or submitted.
+
+
+## Verified V2 router / pool compatibility gate
+
+`services/scanner/src/v2-router-registry.ts` adds a fail-closed verification gate for the exact router, factory, and pool tuple supplied by an operator. It does not infer a router from a pool or factory and does not ship guessed router addresses. The deployment record must carry an HTTPS source reference and is explicitly marked non-executable.
+
+At one pinned block, the verifier checks the RPC chain ID, bytecode at router/factory/pool, `router.factory()`, `factory.getPair(token0,token1)`, and the pool's `token0()` / `token1()`. It then re-reads the block hash to reject a reorg. Any missing code, mismatched factory/pair/tokens, malformed ABI response, chain mismatch, or block-hash change rejects the candidate. The returned evidence records the block number/hash and keeps `executionEligible: false`.
+
+This proves only that the supplied addresses expose the expected V2 factory/pool linkage at the pinned block. It does not prove that every router method is safe, that the router is audited, or that a particular swap will be profitable. The current receiver supports only the exact V2 `swapExactTokensForTokens` interface; each deployment still needs source/ABI review and fork tests before it can be considered for any future execution pathway. No router addresses are automatically enabled and no transactions are signed or submitted.
