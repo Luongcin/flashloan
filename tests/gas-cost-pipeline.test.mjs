@@ -51,3 +51,9 @@ test("requires exact transaction calldata on supported OP Stack chains",async()=
  const stub=rpcStub(8453);
  await assert.rejects(readAndConvertPinnedGasCost(args(8453,stub)),/EXACT_TRANSACTION_CALLDATA_REQUIRED_FOR_OP_STACK_FEE/);
 });
+
+test("fails closed for Arbitrum until its dedicated gas components are composed",async()=>{
+ const stub=rpcStub(42161);
+ await assert.rejects(readAndConvertPinnedGasCost(args(42161,stub)),/ARBITRUM_GAS_COMPONENTS_READER_REQUIRED/);
+ assert.equal(stub.calls.length,0);
+});
