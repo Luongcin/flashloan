@@ -41,6 +41,7 @@ contract AaveV3ProviderAdapter is IFlashloanProviderAdapter {
     error RepaymentNotObserved();
     error ZeroAddress();
     error ReceiverAlreadySet();
+    error ReceiverAlreadySet();
 
     constructor(address pool_, address owner_) {
         if (pool_ == address(0) || owner_ == address(0)) revert ZeroAddress();
