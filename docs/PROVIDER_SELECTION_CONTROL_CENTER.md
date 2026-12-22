@@ -2,34 +2,42 @@
 
 Updated: 2026-12-22.
 
-## User-facing behavior
+## Unified eight-source catalog
 
-The private Control Center now has a **Nhà cung cấp vay** workspace for the supported protocol catalog:
+The Control Center presents these eight protocol families as selectable candidates:
 
-- Aave V3
-- Balancer V2
-- Balancer V3
-- Morpho Blue
-- SparkLend
-- Uniswap V2 Flash Swap
-- Maker DssFlash
-- ERC-3156 (individual lender registrations are still required)
+| Source | On-chain mechanism | Adapter code | Live quote / liquidity rule | Production status |
+|---|---|---|---|---|
+| Aave V3 | Pool `flashLoanSimple` / `executeOperation` | Aave-specific adapter exists | Read Pool premium, reserve flags and underlying balance at one pinned block | Not production-qualified; fork test / deployment verification required |
+| Balancer V2 | Vault `flashLoan` / `receiveFlashLoan` | Balancer V2-specific single-asset adapter added | Fee comes from callback; capacity from Vault token balance | New adapter; mock/fork tests and verified Vault per chain required |
+| Balancer V3 | Vault `unlock` / `unlockCallback` / `sendTo` / `settle` | Balancer V3-specific adapter added | Fee-free documented flow; transient accounting and Vault balance | New adapter; fork tests and verified Vault per chain required |
+| Morpho Blue | `flashLoan` / `onMorphoFlashLoan` | Morpho-specific adapter exists | Zero fee; Morpho token balance bounds liquidity | Mock tests exist; live fork test and verified deployment required |
+| SparkLend | Pool `flashLoanSimple` / `executeOperation` | Spark-specific adapter added | Read Spark Pool premium, reserve flash-loan flag and liquidity | New adapter; fork tests and verified Pool per chain required |
+| Uniswap V2 Flash Swap | Pair `swap` / `uniswapV2Call` | Pair-specific same-token repayment adapter added | Exact 997/1000 invariant repayment; pair reserves | New adapter; only same-token repayment path implemented; pair/factory verification and fork tests required |
+| Maker DssFlash | DAI flash mint | Uses generic ERC-3156 adapter only where the deployed module conforms | Read lender fee quote and maximum capacity; Maker toll/debt ceiling still need source-specific reader | Not qualified; verify exact DssFlash deployment and interface behavior |
+| ERC-3156 lenders | Lender `flashLoan` / borrower `onFlashLoan` | Generic ERC-3156 adapter added | Query `flashFee(token, amount)` and `maxFlashLoan(token)` | Each concrete lender must be separately registered, verified and fork-tested |
 
-The operator can select a chain context, choose automatic ranking or manual selection, enable/disable candidates, and save the preference. The server validates protocol IDs and persists the selection inside the existing encrypted configuration file. No RPC endpoint or private key is sent to the browser as part of this setting.
+## Website behavior
 
-## Selection semantics
+The private Control Center offers automatic ranking or manual protocol selection, chain context, a selected-source count and encrypted server-side persistence. The server validates the submitted protocol IDs and stores the operator preference in the encrypted configuration file.
 
-- **Automatic ranking** means the selected candidates may be considered by the optimizer once the corresponding on-chain adapter, deployment and quote readers are qualified.
-- **Manual selection** limits the candidate list to the selected protocol IDs.
-- The selection is a preference, not an instruction to bypass validation. Every candidate still needs an exact chain deployment, bytecode/proxy verification, asset support, live fee quote, same-block capacity, callback validation, simulation and risk approval.
-- A zero-fee label does not mean unlimited liquidity or a guaranteed best route.
-- Uniswap V2 is an AMM flash swap with invariant-based repayment, not a generic lender.
-- ERC-3156 is an interface standard; each lender address must be independently configured and verified.
+Automatic ranking is not permission to call every listed contract. Manual selection is not a way to bypass provider checks. A candidate is usable only when its exact chain deployment, token, live liquidity, fee quote, callback and simulation have all passed validation.
 
-## Current implementation boundary
+## Optimizer fee semantics
 
-The Control Center stores the selection preference, but the scanner/control-plane bridge that consumes this preference is not yet complete. The platform capability resolver now supports returning multiple explicitly selected eligible provider configurations, rather than rejecting the request as ambiguous. It still requires explicit per-chain provider configuration.
+The optimizer accepts a live exact `feeAmount` quote for non-bps fee models. This is mandatory for Uniswap V2 AMM repayment and ERC-3156 lender quotes. Legacy bps-based providers retain strict agreement checks between their configured reference and observed quote. The optimizer pins observations to one block and rejects stale, missing, ambiguous or mismatched data.
 
-Adapter coverage is incomplete. Aave V3 and Morpho Blue adapter code exists; Morpho Solidity CI is not yet green. Balancer V2/V3, SparkLend, Uniswap V2, Maker DssFlash and concrete ERC-3156 lender adapters/readers remain to be implemented and tested. No provider is live-qualified solely because it appears in the UI.
+For Uniswap V2 the adapter currently supports same-token repayment only; it calculates the minimum repayment using the canonical 997/1000 invariant. Cross-token repayment is intentionally not enabled.
 
-Execution remains disabled. No provider is enabled for real-money transactions by this change.
+## Important integration gap
+
+The provider preference is persisted by the Control Center, and the platform capability resolver can return multiple explicitly configured provider deployments. The scanner does **not yet consume the saved website preference automatically**. The next integration step is a secure read-only config bridge from the encrypted control-plane store to the scanner, followed by provider-specific on-chain quote/readers for all eight sources.
+
+## Safety and release gates
+
+- Adapter source code is not an audit.
+- Newly added adapters have not yet passed repository CI, protocol fork tests, bytecode verification or security review.
+- No verified deployment address or asset allowlist is inferred from a protocol name.
+- No provider is production-ready merely because it is visible or selectable in the website.
+- Real transaction submission and signing remain disabled.
+- Do not deploy the Control Center or merge the pull request until the complete system and its tests are reviewed.
