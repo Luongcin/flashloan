@@ -110,3 +110,22 @@ The route-level verifier also checks every adjacent token pair in every router s
 `simulateV2FlashloanStrategy` now requires an explicit `routerSteps` mapping alongside the encoded swap steps. Each entry must match the encoded router address and token path exactly, and must include one concrete factory pool address for every adjacent token pair. Before it builds receiver calldata or invokes the receiver, the function verifies router/factory/pool bytecode and linkage at the requested pinned block. A mismatch, missing mapping, failed RPC read, or block-hash disagreement returns a rejected result and does not call the receiver.
 
 This gate is intentionally strict: deployments and pool addresses must be supplied by an operator with an HTTPS source reference; no router or pool is guessed. It verifies V2 factory/pair linkage only. It does not establish router audit status, token safety, price correctness, liquidity sufficiency, profitability, or protocol/provider compatibility. A successful result remains an `eth_call` simulation only, with `executionEnabled: false`; no signing or transaction submission exists.
+
+
+## Provider–router compatibility gate
+
+The provider quote layer and V2 router/pool registry are independent evidence sources; neither proves that the receiver can complete the lender callback. `services/scanner/src/provider-router-compatibility.ts` adds a fail-closed join over provider protocol, chain, provider address, asset, amount, pinned block/hash, router verification evidence, and an explicit adapter capability.
+
+Provider callback families are intentionally distinct:
+
+| Provider | Provider callback family | Receiver bridge required |
+| --- | --- | --- |
+| Aave V3 / SparkLend | `executeOperation` | Protocol adapter to normalized `onFlashloan` |
+| Balancer V2 / V3 | `receiveFlashLoan` | Protocol adapter to normalized `onFlashloan` |
+| Morpho Blue | `onMorphoFlashLoan` | Protocol adapter to normalized `onFlashloan` |
+| Maker DssFlash / ERC-3156 lender | `onFlashLoan` (ERC-3156) | Protocol adapter to normalized `onFlashloan` |
+| Uniswap V2 flash swap | `uniswapV2Call` | Separate pair callback/repayment adapter; not a standard lender adapter |
+
+**Current implementation status:** `FlashloanReceiverBase` consumes the project's normalized `IFlashloanProviderAdapter.flashLoan(...)` and `onFlashloan(...)` interface. The repository currently has no concrete, protocol-specific Solidity adapter contracts translating the provider callback families above. Therefore, live quotes and verified V2 pools must still be rejected at this gate with `PROVIDER_ADAPTER_NOT_IMPLEMENTED`; the test fixture's adapter is synthetic and exists only to test the gate. No provider is declared executable or production-compatible.
+
+The compatibility result is always `executionEligible: false`. This is a pre-simulation structural gate, not an audit, profitability proof, token-safety assessment, or permission to submit transactions.
