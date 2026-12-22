@@ -34,7 +34,7 @@ test("reads OP Stack L1 data fee at exact block and verifies oracle bytecode",as
  const call=stub.calls.find(x=>x.method==="eth_call");
  assert.equal(call.params[0].to.toLowerCase(),ORACLE.toLowerCase());
  assert.equal(call.params[1],"0x64");
- assert.equal(call.params[0].data,"0x49948e0e"+"0".repeat(63)+"20"+"0".repeat(63)+"4"+"12345678"+"0".repeat(56));
+ assert.equal(call.params[0].data,"0x49948e0e"+"0".repeat(62)+"20"+"0".repeat(63)+"4"+"12345678"+"0".repeat(56));
 });
 
 test("supports Base and rejects unsupported chains and RPC chain mismatch",async()=>{
