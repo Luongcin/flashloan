@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import "../src/FlashloanReceiverBase.sol";
 import "../src/adapters/AaveV3FlashloanAdapter.sol";
+import "../src/adapters/MorphoBlueFlashloanAdapter.sol";
 
 contract MockFlashloanToken is IERC20Flashloan {
     mapping(address => uint256) public override balanceOf;
