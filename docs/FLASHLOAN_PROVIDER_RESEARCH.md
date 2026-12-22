@@ -56,3 +56,22 @@ Research baseline: 2026-12-22. This is a source-backed integration inventory, no
 The provider protocol type now recognizes Aave V3, Balancer V2/V3, Morpho Blue, SparkLend, Uniswap V2 flash swaps, Maker DssFlash, generic ERC-3156 and operator-defined integrations.
 
 This is **registry recognition only**. The repository still needs distinct provider adapters and live readers for each mechanism. In particular, the existing Aave adapter is not a substitute for the other callbacks. Fee values in config are expected/reference values; production decisions must use verified live reads or quotes. Do not enable a protocol in execution until its adapter, chain deployments, live parameter reader, fork tests and security review pass.
+
+
+## Implementation progress — Morpho Blue adapter (2026-12-22)
+
+A protocol-specific Solidity adapter has been added at
+`contracts/src/adapters/MorphoBlueFlashloanAdapter.sol`.
+
+- Calls Morpho Blue `flashLoan(token, assets, data)`.
+- Implements `onMorphoFlashLoan(uint256,bytes)` and validates the configured Morpho caller,
+  active request, asset amount, receiver and one-callback-only invariant.
+- Normalizes the callback to the repository receiver callback with a zero premium.
+- Pulls the principal back from the receiver and grants Morpho an exact, temporary allowance.
+- Rejects a skipped callback, duplicate callback, unsolicited callback, reentrancy and incomplete repayment.
+- The Morpho contract's own token balance is the upper bound for the available amount; a read-only
+  liquidity check and a live fork test against an explicitly verified deployment remain outstanding.
+
+The adapter has mock-based Foundry tests in
+`contracts/test/FlashloanReceiverBase.t.sol`. These are not a substitute for a fork test,
+security review or audit. No Morpho deployment address is enabled by this change.
