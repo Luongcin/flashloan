@@ -33,6 +33,7 @@ export async function readAndConvertPinnedGasCost(args: {
   rpc: ReadOnlyRpcClient;
   now?: () => number;
 }): Promise<PinnedGasCostResult> {
+  if (args.chainId === 42161) throw new Error("ARBITRUM_GAS_COMPONENTS_READER_REQUIRED");
   const gasQuote = await readPinnedGasQuote({
     chainId: args.chainId,
     blockNumber: args.blockNumber,
