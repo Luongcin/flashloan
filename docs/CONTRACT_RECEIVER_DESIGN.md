@@ -77,3 +77,10 @@ Foundry tests in `contracts/test/V2ArbitrageReceiver.t.sol` exercise a mocked tw
 `services/scanner/src/v2-strategy-encoder.ts` now encodes the exact dynamic tuple expected by `abi.decode(data, (StrategyData))` in `V2ArbitrageReceiver`. It handles the nested dynamic array offsets for `SwapStep[]` and each `address[]` path. Before encoding, it enforces 2–4 steps, 2–5 unique tokens per path, positive per-step minimum output, connected step inputs, a closed route ending in the borrowed asset, and a deadline no more than 300 seconds ahead.
 
 The encoder returns only the `StrategyData` bytes intended for the `data` argument of `requestFlashloan`. It does not encode the outer function selector/call, does not infer router addresses from pool addresses, does not sign, and does not submit. Router/token allowlist checks still occur on-chain; off-chain validation is not a security boundary. The next integration must use verified chain-specific router mappings and an ABI implementation validated against Solidity decoding before passing the resulting full call to the pinned simulation engine.
+
+
+### Complete receiver call encoding
+
+The scanner encoder now also implements Ethereum Keccak-256 (legacy Keccak padding, explicitly not NIST SHA3-256) and uses it to derive the selector for the canonical signature `requestFlashloan(address,uint256,bytes)`. `encodeV2RequestFlashloanCall` returns the receiver contract as `to` and the complete ABI calldata containing the borrowed asset, amount, and encoded strategy bytes. It validates non-empty even-length strategy bytes and positive loan amounts. Tests include the canonical ERC-20 `transfer(address,uint256)` selector vector (`0xa9059cbb`) as a guard against accidentally using SHA3-256.
+
+This output is suitable as the `to` and `data` pair for the existing read-only pinned simulation API, but no orchestration is performed automatically yet. The receiver address, asset, amount, strategy, router allowlist, provider configuration, and chain must be independently validated by the caller. The encoder does not sign or broadcast, and the scanner's execution flag remains false.
