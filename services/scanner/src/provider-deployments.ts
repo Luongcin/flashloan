@@ -91,8 +91,7 @@ export function getProviderDeployment(id: string): ProviderDeploymentRecord | un
   return PROVIDER_DEPLOYMENTS.find((item) => item.id === id);
 }
 
-/** Maker DssFlash and ERC-3156 are deliberately absent until a concrete lender address is independently sourced. */
+/** ERC-3156 is an interface standard, not a single deployed lender. */
 export const PROVIDER_DEPLOYMENT_GAPS = Object.freeze([
-  { protocol: "maker_dss_flash" as const, reason: "No deployment address admitted to this registry yet; verify exact DssFlash module and chain." },
-  { protocol: "erc3156_generic" as const, reason: "ERC-3156 is an interface standard, not a single deployed lender. Register each lender address separately." },
+  { protocol: "erc3156_generic" as const, reason: "Register each concrete ERC-3156 lender address separately after verifying its deployment and token support." },
 ]);
