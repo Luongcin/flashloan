@@ -44,12 +44,8 @@ function wordAddress(value: Hex): string | null {
   if (!/^0x[0-9a-fA-F]{64}$/.test(value)) return null;
   return "0x" + value.slice(-40).toLowerCase();
 }
-function addressWord(value: Address): Hex { return ("0x" + value.slice(2).toLowerCase().padStart(64, "0")) as Hex; }
-function selectorForGetter(getter: AdapterBindingGetter | "owner" | "receiver"): Hex {
-  // Kept isolated from the RPC verifier; these are the first four bytes of
-  // keccak256("<getter>()"). Values are checked against the ABI in tests/docs.
-  return SELECTORS[getter];
-}
+
+/** Checks deployed code and public address bindings at one pinned block only. */
 export async function verifyAdapterDeployment(
   request: AdapterDeploymentVerificationRequest,
   rpc: ReadOnlyRpcClient,
@@ -61,7 +57,8 @@ export async function verifyAdapterDeployment(
   const block = await rpc.getBlockByNumber(blockNumber);
   if (!block || block.number !== blockNumber) throw new Error("Pinned adapter verification block unavailable");
   const [adapterCode, providerCode, receiverCode] = await Promise.all([
-    rpc.getCode(request.adapterAddress, blockNumber), rpc.getCode(request.providerAddress, blockNumber),
+    rpc.getCode(request.adapterAddress, blockNumber),
+    rpc.getCode(request.providerAddress, blockNumber),
     rpc.getCode(request.receiverAddress, blockNumber),
   ]);
   const adapterCodePresent = adapterCode.length > 2;
