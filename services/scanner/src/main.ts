@@ -1,6 +1,6 @@
 import { CHAIN_REGISTRY, resolveConfiguredRpc } from "../../../packages/chains/src/registry.js";
 import { ReadOnlyRpcClient } from "./rpc-client.js";
-import { loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
+import { filterProvidersBySelection, loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";\nimport type { FlashloanProtocol } from "../../../packages/flashloan/src/provider-registry.js";
 
 export interface ScannerConfiguration {
   configuredChains: number[];
@@ -57,4 +57,13 @@ export async function readProviderSelectionFromControlPlane(
   const token = env.SCANNER_CONTROL_TOKEN;
   if (!baseUrl || !token) throw new Error("FLASHLOAN_CONTROL_PLANE_URL and SCANNER_CONTROL_TOKEN are required");
   return loadProviderSelectionFromControlPlane({ baseUrl, token });
+}
+
+/** Read the saved website allow-list and apply it before provider capability resolution. */
+export async function getSelectedProviderCandidates<T extends { protocol: FlashloanProtocol }>(
+  providers: readonly T[],
+  env: Readonly<Record<string, string | undefined>>,
+): Promise<T[]> {
+  const selection = await readProviderSelectionFromControlPlane(env);
+  return filterProvidersBySelection(providers, selection);
 }
