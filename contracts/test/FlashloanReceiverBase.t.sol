@@ -375,7 +375,7 @@ contract MorphoBlueAdapterTest {
     }
 
     function testMorphoAdapterRejectsDuplicateCallback() external {
-        (MockFlashloanToken token, MockMorphoBlue morpho, MorphoBlueFlashloanAdapter, AaveTestReceiver receiver) = _setup();
+        (MockFlashloanToken token, MockMorphoBlue morpho, MorphoBlueFlashloanAdapter adapter, AaveTestReceiver receiver) = _setup();
         morpho.setCallbackModes(false, true);
         (bool ok,) = address(receiver).call(
             abi.encodeCall(receiver.requestFlashloan, (address(token), 100, bytes("")))
@@ -384,7 +384,7 @@ contract MorphoBlueAdapterTest {
     }
 
     function testMorphoAdapterRejectsUnsolicitedCallback() external {
-        (MockFlashloanToken token,, MorphoBlueFlashloanAdapter adapter,) = _setup();
+        (MockFlashloanToken token, MockMorphoBlue morpho, MorphoBlueFlashloanAdapter adapter, AaveTestReceiver receiver) = _setup();
         (bool ok,) = address(adapter).call(
             abi.encodeCall(adapter.onMorphoFlashLoan, (uint256(1), bytes("")))
         );
