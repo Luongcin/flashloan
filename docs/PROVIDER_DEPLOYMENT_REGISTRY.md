@@ -53,3 +53,12 @@ Reviewed: 2026-12-22. Registry records below are addresses published by the offi
 7. Fork-test each chain/protocol pair. A successful mock CI run is not a live protocol qualification.
 
 No mainnet transaction is submitted by these scanner modules. Execution remains disabled.
+
+## Running the read-only quote scan
+
+1. Configure a read-only RPC URL for the selected chain (for example `ETHEREUM_RPC_URL`).
+2. Configure the same random `SCANNER_CONTROL_TOKEN` (at least 32 characters) in the Control Center and scanner environment.
+3. Start the Control Center with `npm run control-panel`; the scanner uses `FLASHLOAN_CONTROL_PLANE_URL` to read the saved website selection.
+4. Run `npm run scan:providers -- 1 <TOKEN_ADDRESS> <AMOUNT_IN_BASE_UNITS>`.
+
+The CLI prints block-pinned provider quotes and read failures. The amount must be in the token's smallest unit. It never submits a transaction. Do not paste RPC URLs containing credentials into logs or source control. A scan is not a profitability verdict: DEX route prices, gas, slippage, transfer restrictions, reorg handling and atomic fork simulation must still be evaluated.
