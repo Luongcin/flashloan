@@ -1,0 +1,91 @@
+import type { Address, ChainId, Hex } from "../../../packages/domain/src/index.js";
+import type { GasOracleQuote } from "./gas-oracle.js";
+import type { MarketEdge } from "./market-graph.js";
+import { quoteConstantProduct, type PoolFeeConfig } from "./profit-engine.js";
+
+export interface GasCostConversion {
+  chainId: ChainId;
+  blockNumber: bigint;
+  blockHash: Hex;
+  nativeGasCost: bigint;
+  startTokenGasCost: bigint;
+  wrappedNative: Address;
+  startToken: Address;
+  conversionPools: readonly Address[];
+  slippageBps: number;
+  source: "explicit-v2-conversion-route" | "wrapped-native-identity";
+  executionEnabled: false;
+}
+
+function validateBps(value:number):void {
+  if(!Number.isInteger(value)||value<0||value>10_000) throw new RangeError("slippageBps must be from 0 to 10000");
+}
+
+/**
+ * Convert native gas expenditure into the arbitrage start-token denomination.
+ * Requires an operator-selected, same-block V2 route from wrapped native to
+ * the start token and explicit per-pool fees. No price peg or token identity
+ * is inferred. L2 data fees, when supplied, must already be denominated in
+ * native wei for this chain.
+ */
+export function convertNativeGasCost(args:{
+  gasQuote:GasOracleQuote;
+  gasUsed:bigint;
+  wrappedNative:Address;
+  wrappedNativeDecimals:number;
+  startToken:Address;
+  startTokenDecimals:number;
+  conversionRoute:readonly MarketEdge[];
+  poolFees:readonly PoolFeeConfig[];
+  slippageBps:number;
+  l1DataFeeNative?:bigint;
+}):GasCostConversion {
+  validateBps(args.slippageBps);
+  if(args.gasUsed<=0n) throw new RangeError("gasUsed must be positive");
+  if(args.l1DataFeeNative!==undefined&&args.l1DataFeeNative<0n) throw new RangeError("L1 data fee must be non-negative");
+  if(!/^0x[0-9a-fA-F]{40}$/.test(args.wrappedNative)||!/^0x[0-9a-fA-F]{40}$/.test(args.startToken)) throw new TypeError("Invalid token address");
+  if(!Number.isInteger(args.wrappedNativeDecimals)||args.wrappedNativeDecimals!==18) throw new Error("WRAPPED_NATIVE_MUST_HAVE_18_DECIMALS");
+  if(!Number.isInteger(args.startTokenDecimals)||args.startTokenDecimals<0||args.startTokenDecimals>255) throw new Error("INVALID_START_TOKEN_DECIMALS");
+  const q=args.gasQuote;
+  if(q.executionEnabled!==false||q.denomination!=="native") throw new Error("UNSUPPORTED_GAS_QUOTE");
+  if(q.maxFeePerGas<=0n) throw new Error("INVALID_MAX_FEE_PER_GAS");
+  const nativeGasCost=args.gasUsed*q.maxFeePerGas+(args.l1DataFeeNative??0n);
+  const identity=args.wrappedNative.toLowerCase()===args.startToken.toLowerCase();
+  if(identity) {
+    if(args.startTokenDecimals!==18) throw new Error("NATIVE_WRAPPED_TOKEN_DECIMAL_MISMATCH");
+    if(args.conversionRoute.length!==0) throw new Error("IDENTITY_CONVERSION_MUST_NOT_INCLUDE_ROUTE");
+    return {chainId:q.chainId,blockNumber:q.blockNumber,blockHash:q.blockHash,nativeGasCost,
+      startTokenGasCost:nativeGasCost,wrappedNative:args.wrappedNative,startToken:args.startToken,
+      conversionPools:[],slippageBps:0,source:"wrapped-native-identity",executionEnabled:false};
+  }
+  if(args.conversionRoute.length===0||args.conversionRoute.length>3) throw new Error("GAS_CONVERSION_ROUTE_REQUIRED_OR_TOO_LONG");
+  const feeMap=new Map<string,number>();
+  for(const fee of args.poolFees) {
+    const key=fee.pool.toLowerCase();
+    if(feeMap.has(key)) throw new Error("DUPLICATE_GAS_CONVERSION_POOL_FEE");
+    if(!Number.isInteger(fee.feeBps)||fee.feeBps<0||fee.feeBps>10_000) throw new Error("INVALID_GAS_CONVERSION_POOL_FEE");
+    feeMap.set(key,fee.feeBps);
+  }
+  let amount=nativeGasCost;
+  let current=args.wrappedNative.toLowerCase();
+  const pools:Address[]=[];
+  for(const edge of args.conversionRoute) {
+    if(edge.chainId!==q.chainId||edge.blockNumber!==q.blockNumber||edge.blockHash.toLowerCase()!==q.blockHash.toLowerCase()) throw new Error("GAS_CONVERSION_BLOCK_MISMATCH");
+    if(edge.tokenIn.toLowerCase()!==current) throw new Error("GAS_CONVERSION_ROUTE_NOT_CONTIGUOUS");
+    if(edge.tokenInDecimals!==18 && pools.length===0) throw new Error("WRAPPED_NATIVE_ROUTE_DECIMALS_MISMATCH");
+    const fee=feeMap.get(edge.pool.toLowerCase());
+    if(fee===undefined) throw new Error("GAS_CONVERSION_POOL_FEE_MISSING");
+    const hop=quoteConstantProduct(edge,amount,fee);
+    amount=hop.amountOut;
+    current=edge.tokenOut.toLowerCase();
+    pools.push(edge.pool);
+  }
+  if(current!==args.startToken.toLowerCase()) throw new Error("GAS_CONVERSION_ROUTE_WRONG_OUTPUT_TOKEN");
+  const outputDecimals=args.conversionRoute[args.conversionRoute.length-1]!.tokenOutDecimals;
+  if(outputDecimals!==args.startTokenDecimals) throw new Error("GAS_CONVERSION_OUTPUT_DECIMALS_MISMATCH");
+  const conservative=amount*(10_000n-BigInt(args.slippageBps))/10_000n;
+  if(conservative<=0n) throw new Error("GAS_CONVERSION_OUTPUT_ZERO");
+  return {chainId:q.chainId,blockNumber:q.blockNumber,blockHash:q.blockHash,nativeGasCost,
+    startTokenGasCost:conservative,wrappedNative:args.wrappedNative,startToken:args.startToken,
+    conversionPools:pools,slippageBps:args.slippageBps,source:"explicit-v2-conversion-route",executionEnabled:false};
+}
