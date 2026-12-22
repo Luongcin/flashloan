@@ -103,3 +103,10 @@ This proves only that the supplied addresses expose the expected V2 factory/pool
 
 
 The route-level verifier also checks every adjacent token pair in every router step against a concrete pool address supplied for that hop. It rejects missing or extra pool mappings and cross-chain router records, and returns one block number/hash for the entire route. This is a compatibility evidence stage only; it is not yet automatically wired into `simulateV2FlashloanStrategy`, so callers must explicitly run the verifier and compare its pinned block evidence before simulation. Pool addresses are not inferred from token symbols or guessed from router names.
+
+
+## Mandatory route verification before V2 strategy simulation
+
+`simulateV2FlashloanStrategy` now requires an explicit `routerSteps` mapping alongside the encoded swap steps. Each entry must match the encoded router address and token path exactly, and must include one concrete factory pool address for every adjacent token pair. Before it builds receiver calldata or invokes the receiver, the function verifies router/factory/pool bytecode and linkage at the requested pinned block. A mismatch, missing mapping, failed RPC read, or block-hash disagreement returns a rejected result and does not call the receiver.
+
+This gate is intentionally strict: deployments and pool addresses must be supplied by an operator with an HTTPS source reference; no router or pool is guessed. It verifies V2 factory/pair linkage only. It does not establish router audit status, token safety, price correctness, liquidity sufficiency, profitability, or protocol/provider compatibility. A successful result remains an `eth_call` simulation only, with `executionEnabled: false`; no signing or transaction submission exists.
