@@ -87,3 +87,43 @@ export async function verifyV2RouterPoolCompatibility(args: {
     poolHasCode: true, routerFactoryMatches: true, factoryPairMatches: true, executionEligible: false
   };
 }
+
+
+export interface V2StrategyRouterStep {
+  readonly deployment: V2RouterDeployment;
+  readonly pool: Address;
+  readonly path: readonly Address[];
+}
+
+/** Verifies every pool hop before a strategy can be sent to the simulation layer. */
+export async function verifyV2StrategyRoute(args: {
+  chainId: ChainId;
+  steps: readonly V2StrategyRouterStep[];
+  rpc: ReadOnlyRpcClient;
+  blockNumber?: bigint;
+}): Promise<{
+  readonly verifications: readonly V2RouterPoolVerification[];
+  readonly blockNumber: bigint;
+  readonly blockHash: Hex;
+  readonly executionEligible: false;
+}> {
+  if (args.steps.length < 2 || args.steps.length > 4) throw new RangeError("V2 strategy must contain 2..4 router steps");
+  const verifications: V2RouterPoolVerification[] = [];
+  for (const step of args.steps) {
+    if (step.deployment.chainId !== args.chainId) throw new Error("ROUTER_CHAIN_MISMATCH");
+    if (step.path.length < 2 || step.path.length > 5) throw new RangeError("Each V2 route path must contain 2..5 tokens");
+    const token0 = step.path[0]!;
+    const token1 = step.path[step.path.length - 1]!;
+    const sorted = token0.toLowerCase() < token1.toLowerCase() ? [token0, token1] as const : [token1, token0] as const;
+    const verification = await verifyV2RouterPoolCompatibility({
+      deployment: step.deployment, pool: step.pool, token0: sorted[0], token1: sorted[1],
+      rpc: args.rpc, ...(args.blockNumber === undefined ? {} : { blockNumber: args.blockNumber })
+    });
+    verifications.push(verification);
+  }
+  const first = verifications[0]!;
+  if (verifications.some(item => item.blockNumber !== first.blockNumber || item.blockHash.toLowerCase() !== first.blockHash.toLowerCase())) {
+    throw new Error("V2_ROUTE_VERIFICATION_BLOCK_MISMATCH");
+  }
+  return { verifications, blockNumber: first.blockNumber, blockHash: first.blockHash, executionEligible: false };
+}
