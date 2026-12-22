@@ -1,5 +1,6 @@
 import { CHAIN_REGISTRY, resolveConfiguredRpc } from "../../../packages/chains/src/registry.js";
-import { ReadOnlyRpcClient } from "./rpc-client.js";\nimport { loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
+import { ReadOnlyRpcClient } from "./rpc-client.js";
+import { loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
 
 export interface ScannerConfiguration {
   configuredChains: number[];
