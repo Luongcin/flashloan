@@ -60,7 +60,7 @@ export async function readProviderSelectionFromControlPlane(
   const baseUrl = env.FLASHLOAN_CONTROL_PLANE_URL;
   const token = env.SCANNER_CONTROL_TOKEN;
   if (!baseUrl || !token) throw new Error("FLASHLOAN_CONTROL_PLANE_URL and SCANNER_CONTROL_TOKEN are required");
-  return loadProviderSelectionFromControlPlane({ baseUrl, token });
+  return loadProviderSelectionFromControlPlane({ baseUrl, token, ...(fetchImpl ? { fetchImpl } : {}) });
 }
 
 /** Apply the saved website allow-list before provider capability resolution. */
@@ -102,10 +102,10 @@ export async function scanSelectedProviderQuotes(args: {
   const rpcUrl = resolveConfiguredRpc(args.chainId, args.env);
   if (!rpcUrl) throw new Error(`RPC is not configured for ${chain.name}`);
 
-  const selection = await readProviderSelectionFromControlPlane(args.env);
+  const selection = await readProviderSelectionFromControlPlane(args.env, args.fetchImpl);
   const allOnChain = listProviderDeployments(args.chainId);
   const selected = filterProvidersBySelection(allOnChain, selection);
-  const rpc = new ReadOnlyRpcClient({ url: rpcUrl });
+  const rpc = new ReadOnlyRpcClient({ url: rpcUrl, ...(args.fetchImpl ? { fetchImpl: args.fetchImpl } : {}) });
   const actualChain = await rpc.getChainId();
   if (actualChain !== args.chainId) throw new Error(`RPC chain mismatch: expected ${args.chainId}, received ${actualChain}`);
 
