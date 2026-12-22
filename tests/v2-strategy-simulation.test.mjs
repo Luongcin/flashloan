@@ -41,7 +41,7 @@ function makeFetch({chain="0x1",revert=false,changeHash=false}={}) {
    } else if(req.method==="eth_getCode")result="0x60006000";
    else if(req.method==="eth_call"){
     const data=req.params[0].data;
-    if(revert && data.length>10)error={code:3,message:"execution reverted"};
+    if(revert && data!=="0xc45a0155" && data!=="0x0dfe1681" && data!=="0xd21220a7" && !data.startsWith("0xe6a43905"))error={code:3,message:"execution reverted"};
     else if(data==="0xc45a0155")result=word(FACTORY);
     else if(data.startsWith("0xe6a43905"))result=word(POOL);
     else if(data==="0x0dfe1681")result=word(A);
