@@ -13,7 +13,7 @@ A private, server-rendered-by-Node control panel for RPC administration. This fi
 Create two server-side environment variables. Never commit them:
 
 - `CONTROL_PANEL_PASSWORD`: a unique password with at least 16 characters.
-- `CONTROL_PANEL_ENCRYPTION_KEY`: 32 cryptographically random bytes encoded as 64 hex characters.
+- `CONTROL_PANEL_ENCRYPTION_KEY`: 32 cryptographically random bytes encoded as 64 hex characters.\n- `SCANNER_CONTROL_TOKEN`: shared service token with at least 32 characters; configure the same value in the scanner runtime. It authorizes the scanner to read only the saved provider selection, never RPC URLs or secrets.
 
 Generate the encryption key on the host without printing it into logs:
 
@@ -44,4 +44,4 @@ The RPC probe rejects loopback, private, link-local, and selected reserved addre
 
 ## Current limitations
 
-The panel is a configuration foundation, not yet a full trading terminal. Existing scanner modules are not yet wired to this configuration store. Scanner controls, verified opportunity feeds, fork simulation orchestration, durable audit records, and multi-user permissions are future integration work. Do not interpret placeholder states as live market results.
+The provider-selection preference is wired to the scanner through `GET /internal/providers/selection`, protected by the shared bearer token. Set `FLASHLOAN_CONTROL_PLANE_URL` in the scanner runtime (for example `http://127.0.0.1:4173` for a same-host setup); non-loopback endpoints must use HTTPS. The RPC URL store is still not wired into the scanner. Provider selection filters configured protocol candidates only; it does not supply deployment addresses, live fees, liquidity, or fork qualification. Verified opportunity feeds, complete per-provider live readers, fork simulation orchestration, durable audit records, and multi-user permissions remain future integration work. Do not interpret placeholder states as live market results.
