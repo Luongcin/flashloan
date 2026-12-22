@@ -84,6 +84,7 @@ export async function readAndConvertPinnedGasCost(args: {
   return {
     gasQuote,
     ...(l2DataFeeQuote ? { l2DataFeeQuote } : {}),
+    ...(arbitrumGasComponents ? { arbitrumGasComponents } : {}),
     conversion,
     executionEnabled: false,
   };
