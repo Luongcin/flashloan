@@ -129,3 +129,12 @@ Provider callback families are intentionally distinct:
 **Current implementation status:** `FlashloanReceiverBase` consumes the project's normalized `IFlashloanProviderAdapter.flashLoan(...)` and `onFlashloan(...)` interface. The repository currently has no concrete, protocol-specific Solidity adapter contracts translating the provider callback families above. Therefore, live quotes and verified V2 pools must still be rejected at this gate with `PROVIDER_ADAPTER_NOT_IMPLEMENTED`; the test fixture's adapter is synthetic and exists only to test the gate. No provider is declared executable or production-compatible.
 
 The compatibility result is always `executionEligible: false`. This is a pre-simulation structural gate, not an audit, profitability proof, token-safety assessment, or permission to submit transactions.
+
+
+## Aave V3 normalized provider adapter (experimental)
+
+`contracts/src/adapters/AaveV3ProviderAdapter.sol` implements the Aave V3 `flashLoanSimple` callback bridge. The adapter itself is the Aave receiver; it forwards the principal to the single bound normalized receiver, invokes `onFlashloan`, pulls principal plus premium back from that receiver, and approves the Aave Pool for exact repayment. It checks Pool caller, Aave initiator, expected asset/amount, one active callback, normalized receiver identity, and post-loan repayment/allowance state.
+
+Deployment avoids a circular immutable-address dependency: deploy the adapter with the Pool and owner, deploy the strategy receiver using the adapter address, then the owner binds that receiver exactly once with `setReceiver`. The receiver cannot be changed afterward.
+
+`contracts/test/AaveV3ProviderAdapter.t.sol` tests the bridge using local mocks: callback/repayment, unauthorized caller, receiver rebinding, premium-cap rejection, and callback rejection. These tests do **not** prove compatibility with a live Aave Pool or fork. Aave's official deployed Pool address and the receiver's provider wiring still require chain-specific RPC verification and fork tests. The adapter is unaudited, experimental, and remains execution-disabled. No other provider family is supported by this adapter.
