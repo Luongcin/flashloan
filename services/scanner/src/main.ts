@@ -1,5 +1,5 @@
 import { CHAIN_REGISTRY, resolveConfiguredRpc } from "../../../packages/chains/src/registry.js";
-import { ReadOnlyRpcClient } from "./rpc-client.js";
+import { ReadOnlyRpcClient } from "./rpc-client.js";\nimport { loadProviderSelectionFromControlPlane, type ProviderSelection } from "./provider-selection.js";
 
 export interface ScannerConfiguration {
   configuredChains: number[];
@@ -46,4 +46,14 @@ export async function probeChain(
     blockNumber: await client.getBlockNumber(),
     rpcUrlConfigured: true,
   };
+}
+
+/** Load the website's saved allow-list through the token-protected local control-plane endpoint. */
+export async function readProviderSelectionFromControlPlane(
+  env: Readonly<Record<string, string | undefined>>,
+): Promise<ProviderSelection> {
+  const baseUrl = env.FLASHLOAN_CONTROL_PLANE_URL;
+  const token = env.SCANNER_CONTROL_TOKEN;
+  if (!baseUrl || !token) throw new Error("FLASHLOAN_CONTROL_PLANE_URL and SCANNER_CONTROL_TOKEN are required");
+  return loadProviderSelectionFromControlPlane({ baseUrl, token });
 }
