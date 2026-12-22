@@ -1,14 +1,26 @@
 # Aave V3 read-only reserve inspection
 
-The manual GitHub Actions workflow now performs two read-only stages at the same pinned Ethereum block:
+The manual GitHub Actions workflow performs two read-only stages at the same pinned Ethereum block:
 
 1. Verify chain ID, configured PoolAddressesProvider code, dynamic `getPool()` pointer and Pool code.
-2. Read `getReservesList()`, `FLASHLOAN_PREMIUM_TOTAL()`, and each underlying token's `balanceOf(Pool)`.
+2. Read `getReservesList()`, `FLASHLOAN_PREMIUM_TOTAL()`, each reserve's `getConfiguration(asset)`, and each underlying token's `balanceOf(Pool)`.
 
 The reserve list is bounded to 128 entries and validates ABI offsets, lengths, canonical non-zero addresses, and duplicates. The premium is returned as basis points. Every balance is a raw integer in the token's smallest unit; decimals and USD value are not inferred.
 
-## Critical limitation
+## Reserve configuration screening
 
-The current probe does **not** read each reserve's configuration bitmap, so `flashloanEnabled` is explicitly reported as `not_checked`. A positive Pool token balance is not proof that the asset can be borrowed or that the entire balance is available for a flashloan. The result must not be used as an execution authorization or profitability signal.
+The inspector decodes the Aave reserve configuration bitmap using the documented bit layout:
+- bit 56: active
+- bit 57: frozen (reported separately)
+- bit 60: paused
+- bit 63: flashloan enabled
 
-The next gate is to add a verified configuration getter selector and decode bit 63 from Aave's reserve configuration, then add a local fork test and compare results against independent official Aave data. No live RPC run is claimed until an operator supplies the repository secret and runs the workflow.
+The `preflight_candidate` label requires active, not paused, flashloan enabled, and a positive underlying Pool balance. Frozen is reported independently and is not silently treated as a flashloan-disable flag. Assets failing one of the required checks are labelled `not_eligible`.
+
+The selector used for `getConfiguration(address)` is `0xc44b11f7`, cross-checked against the generated Aave V3 Pool binding. The return value is decoded as the single 32-byte configuration bitmap.
+
+## Critical limitations
+
+`preflight_candidate` is only a preliminary screening result, not proof that a requested amount can be borrowed or that a flashloan will succeed. Pool token balance is only a liquidity indicator. Token transfer restrictions, requested-amount constraints, implementation-specific validation, and execution-time state changes can still cause failure. This probe does not execute a forked transaction and does not authorize execution.
+
+No live RPC run is claimed until an operator supplies the repository secret and runs the workflow. No transaction is signed or submitted.
